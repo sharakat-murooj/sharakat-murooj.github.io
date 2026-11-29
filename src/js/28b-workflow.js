@@ -154,7 +154,9 @@ function wfInvolved(p) {
 /* — المهام: ما ينتظر الحساب الحالي — */
 function wfTasks() {
   const out = [];
-  const role = Session.role(); if (role === 'viewer') return out;
+  /* رابط الاطلاع الكامل: يرى كل المعاملات القائمة ومن لديه كل خطوة، للاطلاع فقط */
+  const sf = typeof shareFull === 'function' && shareFull();
+  const role = sf ? 'admin' : Session.role(); if (role === 'viewer') return out;
   visibleProposals().filter((x) => ['submitted', 'review', 'info'].includes(x.status) && (!x.demo || showDemo())).forEach((x) => {
     const st = wfStateOf('proposal', x);
     if (st.cur && st.cur.id !== 'request' && wfCan(st.cur, 'proposal', x) && x.status !== 'info') out.push({ kind: 'proposal', rec: x, step: st.cur, since: x.updatedAt || x.submittedAt, href: '#/proposals/' + x.id, name: x.partnerName, sub: x.ref + ' — ' + x.department });
@@ -163,6 +165,7 @@ function wfTasks() {
   D.partnerships.filter((p) => !p.isDraft && !['cancel', 'hold'].includes(p.stage) && (showDemo() || !p.demo)).forEach((p) => {
     const st = wfStateOf('partnership', p); const s = st.cur;
     if (!s) return;
+    if (sf) { out.push({ kind: 'partnership', rec: p, step: s, since: (st.S[s.id] && st.S[s.id].at) || p.updatedAt, href: '#/partnerships/' + p.id + '?wf=1', name: partnerName(p), sub: (p.code || '') + ' — لدى ' + wfActorName(s.actor), follow: false, returned: st.S[s.id] && st.S[s.id].status === 'returned' }); return; }
     const mine = s.kind === 'multi' ? wfCan(s, 'partnership', p) && !(st.S[s.id] && st.S[s.id].depts && st.S[s.id].depts[Session.dept()]) && Session.role() === 'dept' : wfCan(s, 'partnership', p);
     // إدارة الشراكات تتابع الخطوات المتعددة وتغلقها، وترفع مستندات خطوات الاعتماد
     const team = ['admin', 'team'].includes(role) && (s.kind === 'multi' || (s.kind === 'review' && s.docs.some((d) => d.by === 'partnerships' && !wfDocOk('partnership', p, d, wfDocsOf('partnership', p, s.id)))));

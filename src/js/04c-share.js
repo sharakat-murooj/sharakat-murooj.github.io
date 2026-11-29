@@ -26,7 +26,7 @@ const SHARE_DUR = [['1', 'يوم'], ['3', '3 أيام'], ['7', 'أسبوع'], ['
 const shareSaved = () => { try { return JSON.parse(sessionStorage.getItem(SHARE_KEY) || 'null'); } catch (_) { return null; } };
 /* «اطلاع كامل» (القسم all): كل الصفحات والأقسام للقراءة فقط، دون أي صفحة تعديل أو إعداد */
 const shareFull = () => !!(App.share && (App.share.sections || []).includes('all'));
-const SHARE_FULL_ROUTES = ['home', 'dashboard', 'partnerships', 'partnership', 'partners', 'partner', 'reports', 'reportsMk', 'stories', 'media', 'gallery', 'tale', 'calendar', 'map', 'strategy', 'live', 'forms', 'process', 'proposals', 'proposal'];
+const SHARE_FULL_ROUTES = ['home', 'dashboard', 'partnerships', 'partnership', 'partners', 'partner', 'reports', 'reportsMk', 'stories', 'media', 'gallery', 'tale', 'calendar', 'map', 'strategy', 'live', 'forms', 'process', 'proposals', 'proposal', 'tasks'];
 const shareHas = (k) => !!(App.share && (shareFull() || (App.share.sections || []).includes(k)));
 const shareRouteOk = (name) => (shareFull() ? SHARE_FULL_ROUTES.includes(name) : SHARE_SECTIONS.some((s) => shareHas(s.k) && s.m.includes(name)));
 const shareFirst = () => { const s = SHARE_SECTIONS.find((x) => shareHas(x.k)); return s ? ({ home: '#/', tale: '#/tale', dashboard: '#/dashboard', partnerships: '#/partnerships', partners: '#/partners', reports: '#/reports', stories: '#/stories', calendar: '#/calendar', map: '#/map', gallery: '#/gallery', media: '#/media', process: '#/process' })[s.k] : '#/'; };
@@ -41,7 +41,7 @@ function shareCan(perm) {
   if (perm === 'view.contacts') return shareHas('contacts');
   return false;
 }
-const shareNavOk = (it) => it.m.some((n) => shareRouteOk(n));
+const shareNavOk = (it) => (shareFull() && it.h === '#/settings/audit') || it.m.some((n) => shareRouteOk(n)); /* الاطلاع الكامل: سجل التغييرات وحده من صفحات الإعدادات */
 
 /* شاشة رسالة (رابط منتهٍ أو غير صالح) */
 function shareScreen(msg, sub) {

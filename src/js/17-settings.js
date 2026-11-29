@@ -13,7 +13,7 @@ const SET_TABS = [
   { id: 'audit', t: 'سجل التغييرات', perm: 'view.audit' },
 ];
 function renderSettings(el, r) {
-  const tabs = SET_TABS.filter((t) => !t.perm || can(t.perm));
+  const tabs = SET_TABS.filter((t) => !t.perm || can(t.perm)).filter((t) => !App.share || t.id === 'audit'); /* رابط الاطلاع: سجل التغييرات فقط */
   let tab = r.params.tab || tabs[0].id;
   if (!tabs.find((t) => t.id === tab)) tab = tabs[0].id;
   el.innerHTML = `<div class="ph"><div><h1>الإعدادات</h1><p>إدارة التصنيفات والجهات والإدارات ومحتوى الرئيسية والبيانات، مع سجل مبسط للتغييرات.</p></div></div>

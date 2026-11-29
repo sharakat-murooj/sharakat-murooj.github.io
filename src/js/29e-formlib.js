@@ -19,7 +19,7 @@ const formLibList = () => Object.entries(FORMS).filter(([, F]) => F && F.title).
   .sort((a, b) => ((a.step && a.step.n) || 99) - ((b.step && b.step.n) || 99));
 
 function renderFormLib(el) {
-  if (!(can('edit.partnership') || can('manage.lists'))) { el.innerHTML = noAccessHTML(); return; }
+  if (!(can('edit.partnership') || can('manage.lists') || (typeof shareFull === 'function' && shareFull()))) { el.innerHTML = noAccessHTML(); return; }
   const L_ = formLibList();
   el.innerHTML = `<div class="ph"><div><h1>النماذج</h1><p>كل نماذج المنظومة فارغة وجاهزة للتعبئة، بالتنسيق والخط والألوان نفسها التي تصدر بها من السجلات. نزّلها Word للتعديل أو PDF للطباعة.</p></div></div>
     <div class="fl-grid">${L_.map(({ k, F, step }) => `<article class="fl-card">

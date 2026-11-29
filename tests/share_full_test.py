@@ -52,7 +52,18 @@ async def main():
             await G.evaluate(f"location.hash='{h}'"); await G.wait_for_timeout(900)
             if not await G.evaluate(f"location.hash.startsWith('{h}') && !document.querySelector('#main .noaccess, #main .no-access') && !/لا تملك صلاحية/.test(document.querySelector('#main').innerText)"): bad.append(nm)
         ok('guest can open every page (dashboard, register, partnership, partners, reports, strategy, calendar, map, gallery, proposals, process)', not bad, bad)
-        for h in ['#/settings', '#/partnerships/new', f'#/partnerships/{pid}/edit', '#/content', '#/tasks', '#/share/new']:
+        await G.evaluate("location.hash='#/'"); await G.wait_for_timeout(900)
+        nav = await G.evaluate("[...document.querySelectorAll('#topbar a.nav-a[href]')].map(a=>a.getAttribute('href'))")
+        want = ['#/', '#/tasks', '#/dashboard', '#/partnerships', '#/partners', '#/reports', '#/stories', '#/media', '#/calendar', '#/map', '#/strategy', '#/tale', '#/live', '#/gallery', '#/process', '#/proposals', '#/settings/audit', '#/forms']
+        ok('top menus show every page (tasks, proposals, change log, forms included)', all(w in nav for w in want), [w for w in want if w not in nav])
+        ok('edit / configuration menus are not shown (settings, lists, share form, new)', not any(h in nav for h in ['#/settings', '#/settings/lists', '#/share', '#/partnerships/new', '#/content']), [h for h in nav if h in ['#/settings', '#/settings/lists', '#/share', '#/partnerships/new', '#/content']])
+        for h, sel in [('#/tasks', '#main'), ('#/settings/audit', '#main'), ('#/forms', '.fl-grid')]:
+            await G.evaluate(f"location.hash='{h}'"); await G.wait_for_timeout(1000)
+            ok(f'{h} opens read-only', await G.evaluate(f"location.hash==='{h}' && !!document.querySelector('{sel}') && !/لا تملك صلاحية/.test(document.querySelector('#main').innerText)"))
+        ok('tasks list shows open transactions with who holds them', await G.evaluate("wfTasks().length > 0 && wfTasks().every(t=>/لدى/.test(t.sub))"))
+        await G.evaluate("location.hash='#/settings/audit'"); await G.wait_for_timeout(1000)
+        ok('change log is the only settings tab', await G.evaluate("[...document.querySelectorAll('.set-nav a')].filter(a=>a.getAttribute('href').startsWith('#/settings')).map(a=>a.getAttribute('href')).join()==='#/settings/audit'"))
+        for h in ['#/settings', '#/settings/lists', '#/partnerships/new', f'#/partnerships/{pid}/edit', '#/content', '#/share/new']:
             await G.evaluate(f"location.hash='{h}'"); await G.wait_for_timeout(700)
             if await G.evaluate(f"location.hash==='{h}'"): bad.append(h)
         ok('edit / settings / task pages are redirected away', not [x for x in bad if x.startswith('#/')], bad)
