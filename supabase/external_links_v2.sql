@@ -262,3 +262,6 @@ end $$;
 grant execute on function public.shk_invite_create(text, text, text, int, text), public.shk_invite_list(text), public.shk_invite_check(text),
   public.shk_ext_submit(text, jsonb), public.shk_ext_file_put(text, text, jsonb, text, text),
   public.shk_mail_get(text), public.shk_mail_set(text, jsonb), public.shk_mail_ext_update(text, text, text, text), public.shk_mail_test(text, text) to anon, authenticated;
+
+-- تحديث قائمة الدوال في Supabase فورًا حتى تظهر الدوال الجديدة للمنصة
+notify pgrst, 'reload schema';

@@ -410,3 +410,6 @@ begin
   return (select data from shk_file_chunks where id = p_id and n = p_n);
 end $$;
 grant execute on function public.shk_file_chunk_get(text, text, int) to anon;
+
+-- تحديث قائمة الدوال في Supabase فورًا حتى تظهر الدوال الجديدة للمنصة
+notify pgrst, 'reload schema';
