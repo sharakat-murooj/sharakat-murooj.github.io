@@ -9505,6 +9505,19 @@ html.theme-vt::view-transition-old(root),html.theme-vt::view-transition-new(root
 .lx-lpage{grid-template-rows:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
 .lx-ini{width:clamp(48px,3.6vw,76px);height:clamp(48px,3.6vw,76px);flex:none;border-radius:14px;display:grid;place-items:center;font-size:clamp(22px,1.8vw,36px);font-weight:700;color:#F3DFA9;background:linear-gradient(150deg,rgba(227,196,125,.22),rgba(227,196,125,.06));border:1px solid rgba(227,196,125,.4)}
 .lx-lpage .lx-lg .lx-ini{display:grid!important;place-items:center;text-align:center!important;-webkit-line-clamp:unset;line-height:1;font-size:clamp(22px,1.8vw,36px)!important;font-weight:700;color:#F3DFA9!important;overflow:visible}
+/* اختصار شاشة العرض المباشر في الشريط العلوي */
+.live-top{position:relative;display:inline-grid;place-items:center;width:38px;height:38px;flex:none;border-radius:10px;border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));background:linear-gradient(150deg,color-mix(in srgb,var(--petrol) 92%,#000),var(--petrol));color:#F3DFA9;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.live-top:hover{transform:translateY(-1px);box-shadow:0 8px 18px -10px color-mix(in srgb,var(--petrol) 80%,transparent)}
+.live-top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.live-top svg .w{stroke:#E3C47D;animation:liveWave 2.4s ease-in-out infinite}
+.live-dot{position:absolute;top:-3px;inset-inline-end:-3px;width:10px;height:10px;border-radius:50%;background:#E5484D;border:2px solid var(--paper);box-shadow:0 0 0 0 rgba(229,72,77,.6);animation:livePing 1.8s ease-out infinite}
+@keyframes livePing{70%{box-shadow:0 0 0 7px rgba(229,72,77,0)}100%{box-shadow:0 0 0 0 rgba(229,72,77,0)}}
+@keyframes liveWave{50%{opacity:.35}}
+[data-design="board"] .live-top{border-radius:4px}
+@media (prefers-reduced-motion:reduce){.live-dot,.live-top svg .w{animation:none}}
+@media print{.live-top{display:none}}
+.live-top{background:linear-gradient(150deg,#0B3A2C,#0F4433)!important;color:#F3DFA9!important;border-color:rgba(227,196,125,.55)!important}
+:root[data-theme="dark"] .live-top{background:linear-gradient(150deg,#0E3328,#123F33)!important}
 </style>
 </head>
 <body>
@@ -33566,7 +33579,9 @@ function renderShell() {
     <div class="side-foot"><div class="side-org">${esc(o.dept)}</div>
       ${dz === 'classic' ? `<button class="side-btn icon-only collapse-btn" data-collapse type="button" title="${App.ui.sideMin ? 'توسيع القائمة' : 'طي القائمة'}" aria-label="${App.ui.sideMin ? 'توسيع القائمة' : 'طي القائمة'}">${icon('sidebar')}</button>` : ''}</div>`;
   const roleBox = cloudBadgeHTML() + bellHTML() + `<button class="rolebox" data-role title="حسابي"><span class="rl">${esc(accountLabel())}</span><span class="av">${esc(initials(r === 'team' ? Session.member() : r === 'dept' ? Session.dept().replace(/^(إدارة|الإدارة العامة لل|الإدارة العامة|الإدارة|مكتب|الشؤون)\s*/, '') : isSysAdmin() ? 'م ن' : ROLES[r].label))}</span></button>`;
-  const tourBtn = `<button class="tour-top" data-tourmenu type="button" aria-haspopup="menu" title="الاستعراضات">${icon('play')}<span>استعراض</span></button>`;
+  /* اختصار شاشة العرض المباشر: أيقونة شاشة صغيرة بنقطة «مباشر» نابضة بجوار «استعراض» */
+  const liveBtn = App.share ? '' : `<a class="live-top" href="#/live" title="شاشة العرض المباشر — للعرض على شاشة المكتب أو القاعة" aria-label="شاشة العرض المباشر"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8.5 21h7M12 17v4"/><path class="w" d="M9.2 8.6a4 4 0 0 0 0 4.8M14.8 8.6a4 4 0 0 1 0 4.8"/></svg><i class="live-dot"></i></a>`;
+  const tourBtn = `<button class="tour-top" data-tourmenu type="button" aria-haspopup="menu" title="الاستعراضات">${icon('play')}<span>استعراض</span></button>${liveBtn}`;
   const themeBtn = `<button class="icon-btn theme-btn" data-themetoggle title="${D.settings.theme === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي'}" aria-label="تبديل الوضع النهاري والليلي">${icon(D.settings.theme === 'dark' ? 'sun' : 'moon')}</button>`;
   const demo = showDemo() ? `<button class="demo-ribbon" data-demo title="البيانات التجريبية">${icon('info')}<span class="dr-t">يتضمن بيانات تجريبية</span></button>` : '';
   const search = (ph) => `<div class="gsearch"><input id="gq" type="search" placeholder="${ph}" aria-label="بحث عام" autocomplete="off">${icon('search')}</div>`;
