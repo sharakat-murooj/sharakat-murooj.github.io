@@ -105,6 +105,13 @@ function renderHomeBoard(el) {
   const feat = (featuredList().length ? featuredList() : publicPartnerships().filter((p) => ['active', 'soon'].includes(pStatus(p)))).slice(0, 3);
   const stories = (featuredStories().length ? featuredStories() : publicStories()).slice(0, 3);
   const partners = D.partners.filter((pr) => list.some((p) => p.partnerId === pr.id));
+  /* مثل النسخة الجانبية: شراكة في الواجهة بمبدّل، ومعرض «من الميدان»، وجدار شعارات بتبويب القطاعات */
+  const spotL = (featuredList().length ? featuredList() : publicPartnerships().filter((p) => ['active', 'soon'].includes(pStatus(p)))).slice(0, 6);
+  const galAll = fieldPhotos(); if (spotL[0] && galAll.length > 3 && galAll[0].fileId === spotL[0].coverFileId) galAll.push(galAll.shift());
+  const galItems = galAll.slice(0, 7);
+  const logoMap = new Map(); publicPartnerships().forEach((p) => { const pr = partnerById(p.partnerId); if (pr && !logoMap.has(pr.id)) logoMap.set(pr.id, { pr, p }); });
+  const logoItems = [...logoMap.values()].sort((a, b) => !!b.pr.logoFileId - !!a.pr.logoFileId);
+  const logoSecs = L('sectors').filter((x) => logoItems.some((i) => i.pr.sector === x));
   const st = (k) => list.filter((p) => k.includes(pStatus(p))).length;
   const steps = [
     { n: props.length, t: 'مقترح من الإدارات', d: 'تقدّم الإدارات فرص الشراكة عبر خدمة «شارك»', h: '#/share' },
@@ -152,18 +159,24 @@ function renderHomeBoard(el) {
     </section>
 
     ${(D.settings.home.sections.find((x) => x.id === 'golden') || { on: true }).on ? goldSectionHTML(true) : ''}${homeInsightsHTML(true)}
-    ${feat.length ? `<section class="bo-feat bo-rv" data-tour="home-partnerships">
-      <header class="bo-sh"><span class="bo-num">03</span><div><h2>شراكات مختارة</h2><p>نماذج من الشراكات السارية ومخرجاتها</p></div>${pshowBtn('featured')}<a class="bo-more-l" href="#/partnerships">كل الشراكات ${icon('arrowL')}</a></header>
-      <div class="bo-cards">${feat.map((p, i) => boPCard(p).replace('<a class="bo-pc"', `<a class="bo-pc" style="--i:${i}"`)).join('')}</div></section>` : ''}
+    ${spotL.length ? `<section class="bo-feat bo-spot bo-rv" data-tour="home-partnerships">
+      <header class="bo-sh"><span class="bo-num">03</span><div><h2>شراكات مختارة</h2><p>نماذج من شراكات المؤسسة مع جهات حكومية وخاصة وغير ربحية</p></div>${pshowBtn('featured')}<a class="bo-more-l" href="#/partnerships">كل الشراكات ${icon('arrowL')}</a></header>
+      <div id="spotBox">${spotHTML(spotL[0])}</div>
+      ${spotL.length > 1 ? `<nav class="spot-nav" aria-label="التنقل بين الشراكات المختارة">${spotL.map((p, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" data-spotgo="${p.id}"><b>${esc(partnerName(p))}</b>${esc(p.classification || '')}${p.demo ? ' — تجريبي' : ''}</button>`).join('')}</nav>` : ''}</section>` : ''}
 
     ${stories.length ? `<section class="bo-stories bo-rv">
-      <header class="bo-sh"><span class="bo-num">${feat.length ? '04' : '03'}</span><div><h2>قصص الأثر</h2><p>ما تحقق في الميدان عبر الشراكات</p></div><a class="bo-more-l" href="#/stories">كل الإنجازات ${icon('arrowL')}</a></header>
+      <header class="bo-sh"><span class="bo-num">${spotL.length ? '04' : '03'}</span><div><h2>قصص الأثر</h2><p>ما تحقق في الميدان عبر الشراكات</p></div><a class="bo-more-l" href="#/stories">كل الإنجازات ${icon('arrowL')}</a></header>
       <div class="bo-st-g">${stories.map((a, i) => { const pr = storyPartner(a); return `<a class="bo-st ${i === 0 ? 'lead' : ''}" href="#" data-story="${a.id}"><div class="bo-st-m">${coverHTML('story' + a.id, a.coverFileId, { W: 900, H: 560, levels: 12, cols: 50, tone: toneFor(pr) })}</div>
         <div class="bo-st-b">${a.metricValue ? `<div class="bo-st-k"><b>${esc(a.metricValue)}</b><span>${esc(a.metricLabel || '')}</span></div>` : ''}<h3>${esc(a.title)}</h3>${i === 0 ? `<p>${esc(a.summary || '')}</p>` : ''}<small>${pr ? esc(pr.name) : ''} · ${fmtDate(a.date, 'month')} ${demoTag(a)}</small></div></a>`; }).join('')}</div></section>` : ''}
 
-    ${partners.length ? `<section class="bo-wall bo-rv">
-      <header class="bo-sh"><span class="bo-num">${boIdx(3 + !!feat.length + !!stories.length)}</span><div><h2>شركاؤنا</h2><p>جهات حكومية وخاصة وغير ربحية تتكامل مع المؤسسة</p></div></header>
-      <div class="bo-wall-g">${[...L('sectors'), ''].map((s, si) => { const ps = partners.filter((pr) => (pr.sector || '') === s).sort((a, b) => !!b.logoFileId - !!a.logoFileId); return ps.length ? `<div class="bo-wall-s"><h4><i style="background:${SEC_VAR(s)}"></i>${esc(s || 'غير محدد')}<span>${ps.length}</span></h4><div class="bo-wall-l">${ps.map((pr, k) => `<a ${k >= BO_WALL_N ? 'class="more"' : ''} style="--k:${k % BO_WALL_N};--s:${si}" href="${can('view.partners') ? '#/partners/' + pr.id : '#/partnerships'}" title="${esc(pr.name)}">${plateHTML(pr, 48)}<span>${esc(pr.name)}</span></a>`).join('')}</div></div>` : ''; }).join('')}</div>${(() => { const hid = [...L('sectors'), ''].reduce((t, sc) => t + Math.max(0, partners.filter((pr) => (pr.sector || '') === sc).length - BO_WALL_N), 0); return hid ? `<div class="bo-wall-more"><button type="button" class="btn" data-wallmore data-n="${hid}">${icon('chevD')} إظهار المزيد (${hid})</button></div>` : ''; })()}</section>` : ''}
+    ${galItems.length >= 3 ? `<section class="bo-gal bo-rv" aria-label="من الميدان">
+      <header class="bo-sh"><span class="bo-num">${boIdx(3 + !!spotL.length + !!stories.length)}</span><div><h2>من الميدان</h2><p>صور من مواقع الشراكات المنشورة ومبادراتها</p></div><button type="button" class="bo-more-l linkbtn" data-galall>عرض المعرض كاملًا (${nf(galAll.length)}) ${icon('arrowL')}</button></header>
+      <div class="mosaic n${galItems.length}">${galItems.map((it, i) => `<figure class="mt" data-gi="${i}" tabindex="0"><img data-file="${esc(it.fileId)}" alt="${esc(it.caption)}"><figcaption><b>${esc(it.caption)}</b>${it.sub ? `<span>${esc(it.sub)}</span>` : ''}</figcaption>${it.fileId.startsWith('lib:') ? '<span class="illus">صورة توضيحية</span>' : ''}</figure>`).join('')}</div></section>` : ''}
+
+    ${logoItems.length ? `<section class="bo-logos bo-rv" aria-label="الشركاء">
+      <header class="bo-sh"><span class="bo-num">${boIdx(3 + !!spotL.length + !!stories.length + (galItems.length >= 3))}</span><div><h2>شركاؤنا</h2><p>${plural(logoItems.length, 'جهة واحدة', 'جهتان', 'جهات', 'جهة')} من القطاعات الحكومية والخاصة وغير الربحية</p></div>
+        ${logoSecs.length > 1 ? `<div class="logo-tabs" role="tablist"><button type="button" class="on" data-lsec="">الكل</button>${logoSecs.map((x) => `<button type="button" data-lsec="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}</header>
+      <div class="logo-grid">${logoItems.map(({ pr, p }) => `<a class="logo-cell" href="#/partnerships/${p.id}" data-sec="${esc(pr.sector || '')}" title="${esc(pr.name)}">${pr.logoFileId ? `<div class="lg"><img data-file="${esc(pr.logoFileId)}" alt="${esc(pr.name)}"></div>` : `<span class="wm">${esc(pr.name)}</span>`}<span class="sec">${esc(pr.sector || '')}</span>${demoTag(pr)}</a>`).join('')}</div></section>` : ''}
 
     <section class="bo-close bc2 bo-rv">
       <div class="bc-bg" aria-hidden="true"><svg width="100%" height="100%"><defs><pattern id="bcStar" width="120" height="120" patternUnits="userSpaceOnUse"><g fill="none" stroke-width="1"><rect x="30" y="30" width="60" height="60"/><rect x="30" y="30" width="60" height="60" transform="rotate(45 60 60)"/><circle cx="60" cy="60" r="10"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#bcStar)"/></svg>
@@ -179,6 +192,7 @@ function renderHomeBoard(el) {
   runCountUps(el);
   boReveal(el);
   initHeroRot(el);
+  bindHome(el);
   if (cuReduce()) $$('animateTransform', el).forEach((a) => a.remove());
   el.onclick = (e) => { const wm = e.target.closest('[data-wallmore]'); if (wm) { const w = wm.closest('.bo-wall'), on = w.classList.toggle('all'); wm.innerHTML = on ? `<span style="display:inline-flex;transform:rotate(180deg)">${icon('chevD')}</span> إظهار أقل` : `${icon('chevD')} إظهار المزيد (${wm.dataset.n})`; if (!on) w.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; } const s = e.target.closest('[data-story]'); if (s) { e.preventDefault(); openStory(s.dataset.story); } };
 }

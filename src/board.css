@@ -1043,3 +1043,22 @@
 .bo-mega .nav-a{font-size:12.5px;padding:6px 10px;gap:8px;white-space:nowrap;line-height:1.5}
 .bo-mega .nav-a .ic{width:14px;height:14px}
 .bo-mega-g h5{font-size:10.5px}
+/* الرئيسية العلوية: شراكات مختارة · من الميدان · شركاؤنا (بطابع النسخة العلوية) */
+[data-design="board"] .bo-spot .spot{border-radius:3px;border-color:var(--line);box-shadow:0 18px 40px -30px rgba(15,68,51,.45)}
+[data-design="board"] .bo-spot .spot-nav{border-radius:0 0 3px 3px}
+[data-design="board"] .bo-spot .spot-nav button.on{background:color-mix(in srgb,var(--gold) 7%,var(--paper))}
+[data-design="board"] .bo-spot .spot-nav button.on::after{height:3px;background:var(--gold)}
+[data-design="board"] .bo-gal .mosaic .mt{border-radius:3px}
+[data-design="board"] .bo-gal .mosaic .mt figcaption{background:linear-gradient(0deg,rgba(9,40,31,.9),transparent)}
+[data-design="board"] .bo-logos .bo-sh{flex-wrap:wrap}
+[data-design="board"] .bo-logos .logo-tabs{margin-inline-start:auto;align-self:flex-end}
+[data-design="board"] .bo-logos .logo-tabs button{border-radius:3px;border:1px solid transparent;font-weight:600}
+[data-design="board"] .bo-logos .logo-tabs button.on{background:var(--petrol);color:#fff}
+:root[data-theme="dark"][data-design="board"] .bo-logos .logo-tabs button.on,[data-design="board"]:root[data-theme="dark"] .bo-logos .logo-tabs button.on{color:#0F1E19}
+[data-design="board"] .bo-logos .logo-grid{border-radius:3px;overflow:hidden}
+[data-design="board"] .linkbtn.bo-more-l{background:none;border:0;cursor:pointer;font:inherit;font-size:14px;font-weight:600;color:var(--petrol)}
+/* الوضع الليلي: الشعار على بطاقة فاتحة حتى يظهر (معظم الشعارات داكنة بلا خلفية) */
+:root[data-theme="dark"] .logo-cell .lg{background:#F4F1E8;border-radius:8px;padding:8px 10px;height:68px;box-sizing:border-box}
+:root[data-theme="dark"] .logo-cell .lg img{opacity:.92;filter:grayscale(1) contrast(1.05)}
+:root[data-theme="dark"] .logo-cell:hover .lg img{filter:none;opacity:1}
+:root[data-theme="dark"] .logo-cell:hover{background:rgba(255,255,255,.03)}
