@@ -339,3 +339,74 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 grant execute on function public.shk_portal_file_put(text, text, jsonb, text) to anon;
+
+-- =====================================================================
+-- رابط «اطلاع كامل» (القسم 'all' في أقسام الرابط): يرى كل شيء في المنظومة — المستندات والنماذج
+-- والاجتماعات والمقترحات وبيانات التواصل والمسودات وسجل التغييرات — للقراءة فقط.
+-- لا يصل إليه أبدًا: كلمات المرور ونسخها، ورموز الجلسات، وإعدادات البريد وكلمة سرّه (جداول لا يقرؤها أي رابط).
+-- =====================================================================
+create or replace function public.shk_share_full(p_acc text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select p_acc like 'share:%' and coalesce((select s.sections ? 'all' from shk_shares s where s.id = substr(p_acc, 7)), false)
+$$;
+revoke all on function public.shk_share_full(text) from public, anon, authenticated;
+
+create or replace function public.shk_pull(p_token text, p_since bigint default 0) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me record; v boolean; sh boolean; isfull boolean := false; ct boolean := false; secs jsonb := '[]'::jsonb;
+begin
+  select * into me from shk_auth(p_token);
+  sh := me.account_id like 'share:%';
+  if sh then
+    select coalesce(s.sections, '[]'::jsonb) into secs from shk_shares s where s.id = substr(me.account_id, 7);
+    secs := coalesce(secs, '[]'::jsonb); isfull := secs ? 'all'; ct := isfull or secs ? 'contacts';
+  end if;
+  v := me.grp = 'viewer' and not isfull;
+  return jsonb_build_object(
+    'me', me.account_id,
+    'rev', (select coalesce(max(rev), 0) from shk_records),
+    'rows', coalesce((select jsonb_agg(jsonb_build_object('col', col, 'id', id, 'data', d, 'deleted', d is null, 'rev', rev) order by rev)
+                       from (select col, id, rev,
+                                    case when deleted then null
+                                         when v and (col = 'audit' or (col = 'partnerships' and coalesce((data->>'isDraft')::boolean, false))) then null
+                                         when isfull then shk_redact(col, data, false, true)   /* كل شيء عدا الأسرار (تُزال في shk_redact: settings.auth) */
+                                         when sh then shk_share_filter(col, shk_redact(col, data, true, ct), secs)
+                                         else shk_redact(col, data, false, ct) end as d
+                               from shk_records where rev > coalesce(p_since, 0)) x), '[]'::jsonb));
+end $$;
+grant execute on function public.shk_pull(text, bigint) to anon;
+
+create or replace function public.shk_file_get(p_token text, p_id text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me record; f record;
+begin
+  select * into me from shk_auth(p_token);
+  select * into f from shk_files where id = p_id;
+  if f.id is null then return null; end if;
+  if me.account_id like 'share:%' and not shk_share_full(me.account_id) and coalesce(f.meta->>'type', '') not like 'image/%' then return null; end if;
+  return jsonb_build_object('id', f.id, 'meta', f.meta, 'data', f.data);
+end $$;
+grant execute on function public.shk_file_get(text, text) to anon;
+
+create or replace function public.shk_file_ids(p_token text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me record;
+begin
+  select * into me from shk_auth(p_token);
+  if me.account_id like 'share:%' and not shk_share_full(me.account_id) then
+    return coalesce((select jsonb_agg(id) from shk_files where coalesce(meta->>'type', '') like 'image/%'), '[]'::jsonb);
+  end if;
+  return coalesce((select jsonb_agg(id) from shk_files), '[]'::jsonb);
+end $$;
+grant execute on function public.shk_file_ids(text) to anon;
+
+create or replace function public.shk_file_chunk_get(p_token text, p_id text, p_n int) returns text
+language plpgsql security definer set search_path = public as $$
+declare me record;
+begin
+  select * into me from shk_auth(p_token);
+  if me.account_id like 'share:%' and not shk_share_full(me.account_id)
+     and not exists (select 1 from shk_files where id = p_id and coalesce(meta->>'type', '') like 'image/%') then return null; end if;
+  return (select data from shk_file_chunks where id = p_id and n = p_n);
+end $$;
+grant execute on function public.shk_file_chunk_get(text, text, int) to anon;

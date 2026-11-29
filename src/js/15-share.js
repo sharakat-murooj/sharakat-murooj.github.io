@@ -222,7 +222,7 @@ function propTable(list, mine) {
 }
 function renderProposals(el, r) {
   const review = can('proposal.review'), dept = Session.role() === 'dept';
-  if (!review && !dept) { el.innerHTML = noAccessHTML(); return; }
+  if (!review && !dept && !propReadAll()) { el.innerHTML = noAccessHTML(); return; }
   const q = r.query || {};
   const st = { tabs: q.status && q.status !== 'all' ? q.status.split('|') : [], q: '', depts: q.dept ? q.dept.split('|') : [] };
   const statuses = D.settings.proposalStatuses.filter((s) => dept || s.id !== 'draft');
@@ -272,7 +272,7 @@ const EV_LABEL = { created: 'أُنشئ المقترح كمسودة', submitted:
 function renderProposal(el, r) {
   const x = D.proposals.find((p) => p.id === r.params.id);
   const review = can('proposal.review');
-  if (!x || (x.demo && !showDemo()) || !(review || (Session.role() === 'dept' && x.department === Session.dept()))) {
+  if (!x || (x.demo && !showDemo()) || !(propReadAll() || (Session.role() === 'dept' && x.department === Session.dept()))) {
     el.innerHTML = x && !review ? noAccessHTML() : emptyHTML({ ic: 'search', title: 'لم يُعثر على المقترح', actions: '<a class="btn" href="#/proposals">سجل المقترحات</a>' });
     return;
   }

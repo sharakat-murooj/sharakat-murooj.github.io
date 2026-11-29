@@ -9518,6 +9518,8 @@ html.theme-vt::view-transition-old(root),html.theme-vt::view-transition-new(root
 @media print{.live-top{display:none}}
 .live-top{background:linear-gradient(150deg,#0B3A2C,#0F4433)!important;color:#F3DFA9!important;border-color:rgba(227,196,125,.55)!important}
 :root[data-theme="dark"] .live-top{background:linear-gradient(150deg,#0E3328,#123F33)!important}
+.sh-mode{display:flex;gap:8px;flex-wrap:wrap}
+.sh-mode .ff-chip .ic{width:14px;height:14px;margin-inline-end:4px}
 </style>
 </head>
 <body>
@@ -17716,7 +17718,7 @@ function cloudRefreshUI() {
   requestAnimationFrame(() => window.scrollTo(0, y));
 }
 Cloud.expired = function () {
-  if (App.share) { shareEnd('انتهت مدة رابط الاطلاع'); return; }
+  if (App.share) { if (this.renewing) return; this.renewing = true; shareRenew().then((ok) => { this.renewing = false; if (ok) { this.expiredShown = false; cloudTick && cloudTick(); } else shareEnd('انتهت مدة رابط الاطلاع'); }); return; }
   if (this.expiredShown) return; this.expiredShown = true;
   this.stop();
   try { localStorage.removeItem('shk_auth'); sessionStorage.removeItem('shk_auth'); } catch (_) { /* */ }
@@ -18088,12 +18090,14 @@ function nextProposalRef() {
 const PROP_TONE = { draft: 'muted', submitted: 'info', review: 'gold', info: 'warn', accepted: 'ok', rejected: 'danger', converted: 'ok' };
 const PROP_FLOW = ['submitted', 'review', 'accepted', 'converted'];
 function propChip(st) { return `<span class="chip ${PROP_TONE[st] || 'muted'}">${esc(propStatusLabel(st))}</span>`; }
+const propReadAll = () => can('proposal.review') || (typeof shareFull === 'function' && shareFull()); /* رابط الاطلاع الكامل يقرأ المقترحات دون إجراءات */
 function propVisibleToMe(x) {
+  if (typeof shareFull === 'function' && shareFull()) return x.status !== 'draft';
   if (can('proposal.review')) return x.status !== 'draft' || x.createdByRole === Session.role();
   if (Session.role() === 'dept') return x.department === Session.dept();
   return false;
 }
-function propEventsFor(x) { return (x.events || []).filter((e) => can('proposal.review') || e.vis !== 'internal'); }
+function propEventsFor(x) { return (x.events || []).filter((e) => propReadAll() || e.vis !== 'internal'); }
 function propAgeDays(x) {
   const last = [...(x.events || [])].reverse().find((e) => e.type === 'status' || e.type === 'submitted' || e.type === 'resubmitted');
   return last ? daysBetween(new Date(new Date(last.at).toDateString()), today()) : 0;
@@ -18892,11 +18896,15 @@ const SHARE_EXTRAS = [{ k: 'contacts', l: 'إظهار بيانات التواص�
 const SHARE_DUR = [['1', 'يوم'], ['3', '3 أيام'], ['7', 'أسبوع'], ['30', 'شهر'], ['date', 'حتى تاريخ']];
 
 const shareSaved = () => { try { return JSON.parse(sessionStorage.getItem(SHARE_KEY) || 'null'); } catch (_) { return null; } };
-const shareHas = (k) => !!(App.share && (App.share.sections || []).includes(k));
-const shareRouteOk = (name) => SHARE_SECTIONS.some((s) => shareHas(s.k) && s.m.includes(name));
+/* «اطلاع كامل» (القسم all): كل الصفحات والأقسام للقراءة فقط، دون أي صفحة تعديل أو إعداد */
+const shareFull = () => !!(App.share && (App.share.sections || []).includes('all'));
+const SHARE_FULL_ROUTES = ['home', 'dashboard', 'partnerships', 'partnership', 'partners', 'partner', 'reports', 'reportsMk', 'stories', 'media', 'gallery', 'tale', 'calendar', 'map', 'strategy', 'live', 'forms', 'process', 'proposals', 'proposal'];
+const shareHas = (k) => !!(App.share && (shareFull() || (App.share.sections || []).includes(k)));
+const shareRouteOk = (name) => (shareFull() ? SHARE_FULL_ROUTES.includes(name) : SHARE_SECTIONS.some((s) => shareHas(s.k) && s.m.includes(name)));
 const shareFirst = () => { const s = SHARE_SECTIONS.find((x) => shareHas(x.k)); return s ? ({ home: '#/', tale: '#/tale', dashboard: '#/dashboard', partnerships: '#/partnerships', partners: '#/partners', reports: '#/reports', stories: '#/stories', calendar: '#/calendar', map: '#/map', gallery: '#/gallery', media: '#/media', process: '#/process' })[s.k] : '#/'; };
 /* صلاحيات جلسة الرابط: قراءة الأقسام المختارة فقط، دون تصدير أو تعديل */
 function shareCan(perm) {
+  if (shareFull()) return /^view\./.test(perm) || perm === 'export'; /* يرى كل شيء ويطبع ويصدّر، ولا يعدّل شيئًا */
   if (perm === 'view.dashboard') return shareHas('dashboard');
   if (perm === 'view.reports') return shareHas('reports');
   if (perm === 'view.register') return shareHas('partnerships');
@@ -18916,6 +18924,16 @@ function shareScreen(msg, sub) {
   d.innerHTML = `<div class="ss-card">${logo ? `<img src="${logo}" alt="">` : ''}<span class="ss-ic">${icon('eye')}</span><h1>${esc(msg)}</h1><p>${esc(sub || 'تواصل مع إدارة الشراكات في مؤسسة مروج الأهلية للحصول على رابط اطلاع جديد.')}</p></div>`;
   document.body.appendChild(d);
 }
+/* تجديد جلسة الرابط بصمت (الجلسة 12 ساعة والرابط قد يمتد أيامًا): شاشة العرض تبقى تعمل وتتحدث ما دام الرابط ساريًا */
+async function shareRenew() {
+  const s = shareSaved(); if (!s || !s.lk) return false;
+  try {
+    const r = await Cloud.rpc('shk_share_open', { p_share: s.lk });
+    if (!r || r.error) return false;
+    const n = { ...s, label: r.label || s.label, sections: r.sections || s.sections, exp: r.expires, tk: r.token };
+    sessionStorage.setItem(SHARE_KEY, JSON.stringify(n)); App.share = n; return true;
+  } catch (_) { return false; }
+}
 async function shareEnd(msg) {
   try { sessionStorage.removeItem(SHARE_KEY); sessionStorage.removeItem('shk_auth'); } catch (_) { /* */ }
   try { Cloud.stop(); } catch (_) { /* */ }
@@ -18934,7 +18952,7 @@ async function shareBoot() {
     let r;
     try { r = await Cloud.rpc('shk_share_open', { p_share: q }); } catch (_) { shareScreen('تعذّر فتح رابط الاطلاع', 'تحقق من الاتصال بالإنترنت ثم أعد فتح الرابط.'); return false; }
     if (!r || r.error) { shareScreen({ expired: 'انتهت مدة رابط الاطلاع', revoked: 'أُوقف رابط الاطلاع' }[r && r.error] || 'رابط الاطلاع غير صالح'); return false; }
-    try { sessionStorage.setItem(SHARE_KEY, JSON.stringify({ label: r.label || '', sections: r.sections || [], exp: r.expires, tk: r.token })); } catch (_) { /* */ }
+    try { sessionStorage.setItem(SHARE_KEY, JSON.stringify({ label: r.label || '', sections: r.sections || [], exp: r.expires, tk: r.token, lk: q })); } catch (_) { /* */ }
   }
   const s = shareSaved(); if (!s) return true;
   if (!s.tk || new Date(s.exp) <= new Date()) { await shareEnd('انتهت مدة رابط الاطلاع'); return false; }
@@ -18959,7 +18977,7 @@ function shareShell() {
 function shareLink(tk) { return `${location.origin}${location.pathname}?view=${tk}`; }
 function setShareTab(b) {
   if (!Cloud.on) { b.innerHTML = `<div class="panel"><div class="panel-b">${emptyHTML({ ic: 'eye', title: 'روابط الاطلاع تعمل على المنصة المشتركة', text: 'افتح المنصة من رابطها على الإنترنت وسجّل الدخول بحساب إدارة الشراكات لإنشاء روابط الاطلاع.' })}</div></div>`; return; }
-  const st = { dur: '7', date: '', label: '', secs: new Set([...SHARE_SECTIONS, ...SHARE_EXTRAS].filter((s) => s.on).map((s) => s.k)), made: null, list: null, err: '' };
+  const st = { full: true, dur: '7', date: '', label: '', secs: new Set([...SHARE_SECTIONS, ...SHARE_EXTRAS].filter((s) => s.on).map((s) => s.k)), made: null, list: null, err: '' };
   const expiry = () => { if (st.dur === 'date') { if (!st.date) return null; const d = new Date(st.date + 'T23:59:59'); return d > new Date() ? d : null; } return new Date(Date.now() + (+st.dur) * 864e5); };
   const draw = () => {
     const ex = expiry();
@@ -18967,10 +18985,12 @@ function setShareTab(b) {
       <div class="field"><label for="shLabel">اسم الرابط (لمن سيُرسل)</label><input class="in" id="shLabel" maxlength="120" placeholder="مثال: وفد مؤسسة …، أو عرض مجلس الإدارة" value="${esc(st.label)}"></div>
       <div class="field"><label>المدة</label><div class="sh-chips">${SHARE_DUR.map(([k, l]) => `<button type="button" class="ff-chip ${st.dur === k ? 'on' : ''}" data-shdur="${k}">${l}</button>`).join('')}${st.dur === 'date' ? `<input class="in" type="date" id="shDate" min="${isoDate(new Date(Date.now() + 864e5))}" max="${isoDate(new Date(Date.now() + 90 * 864e5))}" value="${esc(st.date)}">` : ''}</div>
         <span class="hint">${ex ? `ينتهي الرابط ${esc(fmtDT(ex.toISOString()))} — أقصى مدة 90 يومًا` : 'اختر تاريخ الانتهاء'}</span></div>
-      <div class="field"><label>الأقسام التي يراها</label><div class="sh-secs">${SHARE_SECTIONS.map((s) => `<label class="check"><input type="checkbox" data-shsec="${s.k}" ${st.secs.has(s.k) ? 'checked' : ''}><span>${esc(s.l)}</span></label>`).join('')}</div>
+      <div class="field"><label>ما يراه</label><div class="sh-mode"><button type="button" class="ff-chip ${st.full ? 'on' : ''}" data-shfull="1">${icon('eye')} اطلاع كامل على كل شيء</button><button type="button" class="ff-chip ${st.full ? '' : 'on'}" data-shfull="0">${icon('list')} أقسام محددة</button></div>
+        <span class="hint">${st.full ? 'يرى كل صفحات المنظومة وأقسامها: الشراكات والمستندات والنماذج والاجتماعات والمقترحات والتقارير وبيانات التواصل — للقراءة فقط دون أي تعديل، ولا تصل إليه كلمات المرور أو الإعدادات السرية. وتصله تحديثاتكم تلقائيًا.' : 'اختر الأقسام التي يراها صاحب الرابط.'}</span></div>
+      <div class="field" ${st.full ? 'hidden' : ''}><label>الأقسام التي يراها</label><div class="sh-secs">${SHARE_SECTIONS.map((s) => `<label class="check"><input type="checkbox" data-shsec="${s.k}" ${st.secs.has(s.k) ? 'checked' : ''}><span>${esc(s.l)}</span></label>`).join('')}</div>
         <div class="sh-secs ex">${SHARE_EXTRAS.map((s) => `<label class="check"><input type="checkbox" data-shsec="${s.k}" ${st.secs.has(s.k) ? 'checked' : ''}><span>${esc(s.l)}</span></label>`).join('')}</div></div>
       ${st.err ? `<div class="note warn">${icon('alert')}<span>${esc(st.err)}</span></div>` : ''}
-      <button type="button" class="btn primary" data-shmake ${ex && SHARE_SECTIONS.some((s) => st.secs.has(s.k)) ? '' : 'disabled'}>${icon('plus')} إنشاء الرابط</button>
+      <button type="button" class="btn primary" data-shmake ${ex && (st.full || SHARE_SECTIONS.some((s) => st.secs.has(s.k))) ? '' : 'disabled'}>${icon('plus')} إنشاء الرابط</button>
       ${st.made ? `<div class="sh-made"><b>${icon('check')} الرابط جاهز — انسخه الآن، فلا يُعرض مرة أخرى</b><div class="sh-url"><input class="in" readonly value="${esc(st.made)}" id="shUrl"><button type="button" class="btn" data-shcopy>${icon('copy')} نسخ</button></div><small>من يفتحه يرى الأقسام المختارة فقط دون أي تعديل، حتى انتهاء المدة أو إيقافه من القائمة أدناه.</small></div>` : ''}
     </div></div>
     <div class="panel"><div class="panel-h"><h3>الروابط المُنشأة</h3><span class="sub">${st.list ? st.list.length : '…'}</span></div><div class="panel-b">${shareListHTML(st.list)}</div></div>`;
@@ -18981,14 +19001,15 @@ function setShareTab(b) {
   b.onchange = (e) => { const k = e.target.dataset.shsec; if (k) { e.target.checked ? st.secs.add(k) : st.secs.delete(k); draw(); } };
   b.onclick = async (e) => {
     const d = e.target.closest('[data-shdur]'); if (d) { st.dur = d.dataset.shdur; draw(); return; }
+    const fm = e.target.closest('[data-shfull]'); if (fm) { st.full = fm.dataset.shfull === '1'; draw(); return; }
     if (e.target.closest('[data-shcopy]')) { const i = $('#shUrl', b); i.select(); try { await navigator.clipboard.writeText(i.value); } catch (_) { document.execCommand('copy'); } toast('نُسخ الرابط'); return; }
     if (e.target.closest('[data-shmake]')) {
       const ex = expiry(); if (!ex) return;
-      const secs = [...SHARE_SECTIONS, ...SHARE_EXTRAS].map((s) => s.k).filter((k) => st.secs.has(k));
+      const secs = st.full ? ['all'] : [...SHARE_SECTIONS, ...SHARE_EXTRAS].map((s) => s.k).filter((k) => st.secs.has(k));
       try {
         const r = await Cloud.rpc('shk_share_create', { p_token: Cloud.token(), p_label: st.label.trim(), p_sections: secs, p_expires_at: ex.toISOString() });
         st.made = shareLink(r.token); st.err = '';
-        await Repo.log('share.create', 'share', r.id, st.label.trim() || 'رابط اطلاع', `حتى ${fmtDT(ex.toISOString())} · ${secs.length} أقسام`);
+        await Repo.log('share.create', 'share', r.id, st.label.trim() || 'رابط اطلاع', `حتى ${fmtDT(ex.toISOString())} · ${st.full ? 'اطلاع كامل' : secs.length + ' أقسام'}`);
       } catch (err) { st.err = { forbidden: 'إنشاء روابط الاطلاع متاح لإدارة الشراكات ومدير النظام.', bad_expiry: 'مدة الرابط غير صحيحة (أقصى 90 يومًا).' }[err.code] || 'تعذّر إنشاء الرابط.'; }
       await load(); return;
     }
@@ -19002,7 +19023,7 @@ function setShareTab(b) {
 function shareListHTML(list) {
   if (!list) return '<p class="muted small">جارٍ التحميل…</p>';
   if (!list.length) return '<p class="muted small">لم يُنشأ أي رابط بعد.</p>';
-  const lab = (k) => ([...SHARE_SECTIONS, ...SHARE_EXTRAS].find((s) => s.k === k) || {}).l || k;
+  const lab = (k) => (k === 'all' ? 'اطلاع كامل' : ([...SHARE_SECTIONS, ...SHARE_EXTRAS].find((s) => s.k === k) || {}).l || k);
   return `<div class="tbl-wrap"><table class="tbl sh-tbl"><thead><tr><th>الرابط</th><th>الأقسام</th><th>ينتهي</th><th>الفتح</th><th>الحالة</th><th></th></tr></thead><tbody>${list.map((x) => {
     const live = !x.revoked && new Date(x.expires) > new Date();
     return `<tr class="${live ? '' : 'off'}"><td><b>${esc(x.label || 'رابط اطلاع')}</b><small class="muted xs" style="display:block">${esc(fmtDT(x.at))}</small></td>
@@ -23954,7 +23975,7 @@ function propTable(list, mine) {
 }
 function renderProposals(el, r) {
   const review = can('proposal.review'), dept = Session.role() === 'dept';
-  if (!review && !dept) { el.innerHTML = noAccessHTML(); return; }
+  if (!review && !dept && !propReadAll()) { el.innerHTML = noAccessHTML(); return; }
   const q = r.query || {};
   const st = { tabs: q.status && q.status !== 'all' ? q.status.split('|') : [], q: '', depts: q.dept ? q.dept.split('|') : [] };
   const statuses = D.settings.proposalStatuses.filter((s) => dept || s.id !== 'draft');
@@ -24004,7 +24025,7 @@ const EV_LABEL = { created: 'أُنشئ المقترح كمسودة', submitted:
 function renderProposal(el, r) {
   const x = D.proposals.find((p) => p.id === r.params.id);
   const review = can('proposal.review');
-  if (!x || (x.demo && !showDemo()) || !(review || (Session.role() === 'dept' && x.department === Session.dept()))) {
+  if (!x || (x.demo && !showDemo()) || !(propReadAll() || (Session.role() === 'dept' && x.department === Session.dept()))) {
     el.innerHTML = x && !review ? noAccessHTML() : emptyHTML({ ic: 'search', title: 'لم يُعثر على المقترح', actions: '<a class="btn" href="#/proposals">سجل المقترحات</a>' });
     return;
   }

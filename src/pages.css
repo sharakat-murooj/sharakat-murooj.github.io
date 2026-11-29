@@ -5868,3 +5868,5 @@ html.theme-vt::view-transition-old(root),html.theme-vt::view-transition-new(root
 @media print{.live-top{display:none}}
 .live-top{background:linear-gradient(150deg,#0B3A2C,#0F4433)!important;color:#F3DFA9!important;border-color:rgba(227,196,125,.55)!important}
 :root[data-theme="dark"] .live-top{background:linear-gradient(150deg,#0E3328,#123F33)!important}
+.sh-mode{display:flex;gap:8px;flex-wrap:wrap}
+.sh-mode .ff-chip .ic{width:14px;height:14px;margin-inline-end:4px}

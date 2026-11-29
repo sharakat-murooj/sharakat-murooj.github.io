@@ -253,12 +253,14 @@ function nextProposalRef() {
 const PROP_TONE = { draft: 'muted', submitted: 'info', review: 'gold', info: 'warn', accepted: 'ok', rejected: 'danger', converted: 'ok' };
 const PROP_FLOW = ['submitted', 'review', 'accepted', 'converted'];
 function propChip(st) { return `<span class="chip ${PROP_TONE[st] || 'muted'}">${esc(propStatusLabel(st))}</span>`; }
+const propReadAll = () => can('proposal.review') || (typeof shareFull === 'function' && shareFull()); /* رابط الاطلاع الكامل يقرأ المقترحات دون إجراءات */
 function propVisibleToMe(x) {
+  if (typeof shareFull === 'function' && shareFull()) return x.status !== 'draft';
   if (can('proposal.review')) return x.status !== 'draft' || x.createdByRole === Session.role();
   if (Session.role() === 'dept') return x.department === Session.dept();
   return false;
 }
-function propEventsFor(x) { return (x.events || []).filter((e) => can('proposal.review') || e.vis !== 'internal'); }
+function propEventsFor(x) { return (x.events || []).filter((e) => propReadAll() || e.vis !== 'internal'); }
 function propAgeDays(x) {
   const last = [...(x.events || [])].reverse().find((e) => e.type === 'status' || e.type === 'submitted' || e.type === 'resubmitted');
   return last ? daysBetween(new Date(new Date(last.at).toDateString()), today()) : 0;

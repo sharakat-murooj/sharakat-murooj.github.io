@@ -29,6 +29,7 @@ async def main():
         ok('settings has the «روابط الاطلاع» tab for partnerships admin', await A.evaluate("!!document.querySelector('.sh-new') && [...document.querySelectorAll('.set-nav a')].some(a=>a.textContent.includes('روابط الاطلاع'))"))
         await A.fill('#shLabel', 'وفد تجريبي')
         await A.click('[data-shdur="3"]'); await A.wait_for_timeout(200)
+        await A.click('[data-shfull="0"]'); await A.wait_for_timeout(200)   # أقسام محددة
         await A.click('[data-shsec="reports"]'); await A.wait_for_timeout(200)   # إلغاء التقارير
         await A.click('[data-shmake]'); await A.wait_for_timeout(1500)
         link = await A.evaluate("(document.querySelector('#shUrl')||{}).value||''")

@@ -305,7 +305,7 @@ function cloudRefreshUI() {
   requestAnimationFrame(() => window.scrollTo(0, y));
 }
 Cloud.expired = function () {
-  if (App.share) { shareEnd('انتهت مدة رابط الاطلاع'); return; }
+  if (App.share) { if (this.renewing) return; this.renewing = true; shareRenew().then((ok) => { this.renewing = false; if (ok) { this.expiredShown = false; cloudTick && cloudTick(); } else shareEnd('انتهت مدة رابط الاطلاع'); }); return; }
   if (this.expiredShown) return; this.expiredShown = true;
   this.stop();
   try { localStorage.removeItem('shk_auth'); sessionStorage.removeItem('shk_auth'); } catch (_) { /* */ }
