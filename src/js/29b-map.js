@@ -44,23 +44,19 @@ function renderMap(el) {
     const list = base.filter((p) => !st.status || (st.status === 'prep' ? ['prep', 'sign'].includes(pStatus(p)) : pStatus(p) === st.status));
     const R = {}; list.forEach((p) => { const g = pRegion(p); (R[g.r || ''] = R[g.r || ''] || []).push({ p, inferred: g.inferred }); });
     const max = Math.max(1, ...KSA_REGIONS.map(([n]) => (R[n] || []).length));
-    /* الإسقاط: نفس إسقاط «حكاية الشراكة» */
-    const W = 1000, H = 760, lon0 = 34.4, lon1 = 55.8, lat0 = 16.2, lat1 = 32.3, k = Math.cos(24 * Math.PI / 180);
-    const sc = Math.min((W - 60) / ((lon1 - lon0) * k), (H - 60) / (lat1 - lat0));
-    const ox = (W - (lon1 - lon0) * k * sc) / 2, oy = (H - (lat1 - lat0) * sc) / 2;
-    const xy = (lon, lat) => [ox + (lon - lon0) * k * sc, oy + (lat1 - lat) * sc];
-    const path = TALE_KSA.map(([a, b], i) => { const [x, y] = xy(a, b); return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; }).join('') + 'Z';
-    const [hx, hy] = xy(46.72, 24.69);
-    const bubbles = KSA_REGIONS.map(([n, lon, lat], i) => {
-      const L_ = R[n] || [], c = L_.length, [x, y] = xy(lon, lat), r = c ? 14 + Math.sqrt(c / max) * 30 : 6;
-      const act = L_.filter((o) => ['active', 'soon'].includes(pStatus(o.p))).length;
-      const arc = n === 'الرياض' || !c ? '' : `<path class="mp-arc" d="M${hx.toFixed(1)} ${hy.toFixed(1)} Q${((hx + x) / 2).toFixed(1)} ${(Math.min(hy, y) - 60).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}" style="--i:${i}"/>`;
-      return { arc, g: `<g class="mp-reg ${st.sel === n ? 'on' : ''} ${c ? '' : 'zero'}" data-reg="${esc(n)}" style="--i:${i}" tabindex="0" role="button" aria-label="${esc(n)}: ${c} شراكة">
-        ${c ? `<circle class="mp-pulse" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/>` : ''}
-        <circle class="mp-b" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" style="--a:${c ? (act / c).toFixed(2) : 0}"/>
-        ${c ? `<text class="mp-n" x="${x.toFixed(1)}" y="${(y + 6).toFixed(1)}">${c}</text>` : ''}
-        <text class="mp-l" x="${x.toFixed(1)}" y="${(y + r + 18).toFixed(1)}">${esc(n)}</text></g>` };
-    });
+    /* خريطة بحدود المناطق الثلاث عشرة: كل منطقة ملوّنة بقدر شراكاتها، وشارة صغيرة بالعدد في مركزها */
+    const G = KSA_REG_SHAPES, [, , W, H] = G.vb.split(' ').map(Number);
+    const hq = G.r.find((g) => g.ar === 'الرياض');
+    const top4 = max >= 4 ? 4 : max + 1; /* أغمق درجة تظهر فقط حين تتفاوت المناطق فعلًا */
+    const shade = (c) => (c ? Math.max(1, Math.min(top4, Math.ceil((c / max) * top4))) : 0); /* 0 = بلا شراكات، 1..4 تدرّج */
+    const regions = G.r.map((g, i) => { const L_ = R[g.ar] || [], c = L_.length;
+      return `<path class="mp-rgn s${shade(c)} ${st.sel === g.ar ? 'on' : ''}" d="${g.d}" data-reg="${esc(g.ar)}" style="--i:${i}" tabindex="0" role="button" aria-label="${esc(g.ar)}: ${c} شراكة"/>`; }).join('');
+    const arcs = hq ? G.r.filter((g) => g.ar !== 'الرياض' && (R[g.ar] || []).length).map((g, i) => `<path class="mp-arc" d="M${hq.x} ${hq.y} Q${((hq.x + g.x) / 2).toFixed(1)} ${(Math.min(hq.y, g.y) - 45).toFixed(1)} ${g.x} ${g.y}" style="--i:${i}"/>`).join('') : '';
+    const bubbles = G.r.map((g, i) => { const L_ = R[g.ar] || [], c = L_.length, act = L_.filter((o) => ['active', 'soon'].includes(pStatus(o.p))).length, r = c ? 10 + Math.min(5, Math.sqrt(c / max) * 5) : 0;
+      return { g: `<g class="mp-reg ${st.sel === g.ar ? 'on' : ''} ${c ? '' : 'zero'}" data-reg="${esc(g.ar)}" style="--i:${i}">
+        ${c ? `<circle class="mp-b" cx="${g.x}" cy="${g.y}" r="${r.toFixed(1)}" style="--a:${(act / c).toFixed(2)}"/><text class="mp-n" x="${g.x}" y="${(g.y + 4.2).toFixed(1)}">${c}</text>` : ''}
+        <text class="mp-l" x="${g.x}" y="${(g.y + (c ? r + 13 : 4)).toFixed(1)}">${esc(g.ar)}</text></g>` }; });
+    const hx = hq ? hq.x : 0, hy = hq ? hq.y : 0;
     const nat = R[KSA_NATIONAL] || [], none = R[''] || [];
     const inferredN = list.filter((p) => !p.region && pRegion(p).r).length;
     const sel = st.sel, items = sel ? (R[sel] || []) : [];
@@ -76,13 +72,11 @@ function renderMap(el) {
           <div class="mp-list">${none.slice(0, 40).map(({ p }) => `<div class="mp-row ro"><a href="#/partnerships/${p.id}">${esc(partnerName(p))}</a>${canEdit ? `<select class="in sm" data-setreg="${p.id}"><option value="">المنطقة…</option>${KSA_REGION_NAMES.map((n) => `<option>${esc(n)}</option>`).join('')}</select>` : ''}</div>`).join('')}</div></div>` : ''}`;
     el.innerHTML = `<div class="ph"><div><h1>خريطة الشراكات</h1><p>انتشار الشراكات على مناطق المملكة. ${inferredN ? `${plural(inferredN, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة')} مستنتجة المنطقة من اسم الجهة ونصوص الشراكة — حدّدها من نموذج الشراكة لتثبيتها.` : ''}</p></div></div>
       <div class="mp-bar"><div class="seg">${STATUS.map(([k, l]) => `<button type="button" class="${st.status === k ? 'on' : ''}" data-mpst="${k}">${l}</button>`).join('')}</div>
-        <div class="mp-legend"><span><i class="lg-a"></i>سارية</span><span><i class="lg-o"></i>أخرى</span><span><i class="lg-hq"></i>مقر المؤسسة</span></div></div>
-      <div class="mp-wrap"><div class="mp-map panel"><svg viewBox="0 0 ${W} ${H}" class="mp-svg ${st.seen ? 'seen' : ''}" role="img" aria-label="خريطة المملكة بالشراكات">
-          <defs><radialGradient id="mpG" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="var(--mp-land2)"/><stop offset="1" stop-color="var(--mp-land)"/></radialGradient>
-            <pattern id="mpDots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" class="mp-dot"/></pattern></defs>
-          <path class="mp-land" d="${path}"/><path class="mp-dots" d="${path}"/><path class="mp-edge" d="${path}"/>
-          ${bubbles.map((b) => b.arc).join('')}
-          <g class="mp-hq"><circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="5"/><circle class="mp-hq-r" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="5"/></g>
+        <div class="mp-legend"><span class="mp-scale"><em>أقل</em><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><em>أكثر</em></span><span><i class="lg-a"></i>الغالب سارية</span><span><i class="lg-o"></i>الغالب غير سارية</span></div></div>
+      <div class="mp-wrap"><div class="mp-map panel"><svg viewBox="0 0 ${W} ${H}" class="mp-svg v2 ${st.seen ? 'seen' : ''}" role="img" aria-label="خريطة المملكة بالشراكات">
+          <defs><filter id="mpSh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#173A2E" flood-opacity=".14"/></filter></defs>
+          <g class="mp-rgns" filter="url(#mpSh)">${regions}</g>
+          ${arcs}
           ${bubbles.map((b) => b.g).join('')}
         </svg><div class="mp-tip" id="mpTip" hidden></div></div>
         <aside class="mp-side panel">${panel}</aside></div>`;
@@ -105,7 +99,7 @@ function renderMap(el) {
   };
   el.onmousemove = (e) => {
     const tip = $('#mpTip', el); if (!tip) return;
-    const g = e.target.closest('.mp-reg');
+    const g = e.target.closest('.mp-reg, .mp-rgn');
     if (!g) { tip.hidden = true; return; }
     const n = g.dataset.reg, L_ = base.filter((p) => pRegion(p).r === n);
     const act = L_.filter((p) => ['active', 'soon'].includes(pStatus(p))).length;

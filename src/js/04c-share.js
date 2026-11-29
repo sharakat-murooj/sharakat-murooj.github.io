@@ -141,6 +141,15 @@ function setShareTab(b) {
       } catch (err) { st.err = { forbidden: 'إنشاء روابط الاطلاع متاح لإدارة الشراكات ومدير النظام.', bad_expiry: 'مدة الرابط غير صحيحة (أقصى 90 يومًا).' }[err.code] || 'تعذّر إنشاء الرابط.'; }
       await load(); return;
     }
+    const dl = e.target.closest('[data-shdel]'), da = e.target.closest('[data-shdelall]');
+    if ((dl || da) && await confirmDlg(dl ? 'حذف هذا الرابط من القائمة نهائيًا؟' : 'حذف كل الروابط المنتهية والموقوفة من القائمة نهائيًا؟', { ok: 'حذف', danger: true })) {
+      try {
+        const r = await Cloud.rpc('shk_share_delete', { p_token: Cloud.token(), p_id: dl ? dl.dataset.shdel : null });
+        await Repo.log('share.delete', 'share', dl ? dl.dataset.shdel : 'all', 'رابط اطلاع', dl ? 'حُذف' : `حُذفت ${r && r.deleted || 0} روابط منتهية أو موقوفة`);
+        toast(dl ? 'حُذف الرابط' : `حُذفت ${nf((r && r.deleted) || 0)} روابط`);
+      } catch (err) { toast(err.status === 404 ? 'الحذف يحتاج تحديث الخادم (share_delete.sql)' : 'تعذّر الحذف', 'err'); }
+      await load(); return;
+    }
     const rv = e.target.closest('[data-shrevoke]');
     if (rv && await confirmDlg('إيقاف هذا الرابط؟ لن يعمل بعد الآن، وتُغلق جلسات من يتصفح به.', { ok: 'إيقاف الرابط', danger: true })) {
       try { await Cloud.rpc('shk_share_revoke', { p_token: Cloud.token(), p_id: rv.dataset.shrevoke }); await Repo.log('share.revoke', 'share', rv.dataset.shrevoke, 'رابط اطلاع', 'أُوقف'); toast('أُوقف الرابط'); } catch (_) { toast('تعذّر إيقاف الرابط', 'err'); }
@@ -158,6 +167,7 @@ function shareListHTML(list) {
       <td><div class="sh-tags">${(x.sections || []).map((k) => `<em>${esc(lab(k).split(' ')[0] === 'إظهار' ? 'بيانات التواصل' : lab(k))}</em>`).join('')}</div></td>
       <td class="small">${esc(fmtDT(x.expires))}</td><td class="small">${x.opens ? `${nf(x.opens)} مرة${x.last ? `<small class="muted xs" style="display:block">آخرها ${esc(fmtDT(x.last))}</small>` : ''}` : '—'}</td>
       <td>${x.revoked ? '<span class="chip">موقوف</span>' : live ? '<span class="chip ok">سارٍ</span>' : '<span class="chip">منتهٍ</span>'}</td>
-      <td>${live ? `<button type="button" class="btn sm ghost" data-shrevoke="${esc(x.id)}">${icon('x')} إيقاف</button>` : ''}</td></tr>`;
-  }).join('')}</tbody></table></div><p class="xs muted" style="margin-top:8px">لا يُحفظ الرابط نفسه على الخادم؛ لإرساله مرة أخرى أنشئ رابطًا جديدًا.</p>`;
+      <td>${live ? `<button type="button" class="btn sm ghost" data-shrevoke="${esc(x.id)}">${icon('x')} إيقاف</button>` : `<button type="button" class="btn sm ghost danger" data-shdel="${esc(x.id)}">${icon('trash')} حذف</button>`}</td></tr>`;
+  }).join('')}</tbody></table></div>
+    <div class="sh-foot"><p class="xs muted">لا يُحفظ الرابط نفسه على الخادم؛ لإرساله مرة أخرى أنشئ رابطًا جديدًا. لحذف رابط سارٍ أوقفه أولًا.</p>${list.some((x) => x.revoked || new Date(x.expires) <= new Date()) ? `<button type="button" class="btn sm ghost danger" data-shdelall>${icon('trash')} حذف كل الروابط المنتهية والموقوفة</button>` : ''}</div>`;
 }

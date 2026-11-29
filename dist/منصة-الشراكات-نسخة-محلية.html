@@ -9520,6 +9520,37 @@ html.theme-vt::view-transition-old(root),html.theme-vt::view-transition-new(root
 :root[data-theme="dark"] .live-top{background:linear-gradient(150deg,#0E3328,#123F33)!important}
 .sh-mode{display:flex;gap:8px;flex-wrap:wrap}
 .sh-mode .ff-chip .ic{width:14px;height:14px;margin-inline-end:4px}
+.sh-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px}
+.btn.danger{color:var(--danger)}.btn.danger:hover{border-color:color-mix(in srgb,var(--danger) 45%,var(--line));background:color-mix(in srgb,var(--danger) 7%,transparent)}
+
+/* ===== خريطة الشراكات — حدود المناطق (احترافية وهادئة) ===== */
+.mp-svg.v2{max-height:calc(100vh - 230px);margin:0 auto}
+.mp-rgn{stroke:#fff;stroke-width:1.4;stroke-linejoin:round;cursor:pointer;outline:none;transition:fill .25s,opacity .25s;animation:mpFade .7s ease both;animation-delay:calc(var(--i)*.04s)}
+.mp-rgn.s0{fill:#EFEADD}
+.mp-rgn.s1{fill:#CFE0D6}
+.mp-rgn.s2{fill:#9DC3AE}
+.mp-rgn.s3{fill:#5E9A7E}
+.mp-rgn.s4{fill:#2F6E55}
+.mp-rgn:hover,.mp-rgn:focus-visible{fill-opacity:.82;stroke:#173A2E;stroke-width:1.8}
+.mp-rgn.on{stroke:#B88A3B;stroke-width:2.6}
+.mp-svg.v2 .mp-arc{stroke:#B88A3B;stroke-width:1;opacity:.45;stroke-dasharray:3 5}
+.mp-svg.v2 .mp-reg{animation:mpFade .6s ease both;animation-delay:calc(.4s + var(--i)*.04s);transform:none}
+.mp-svg.v2 .mp-b{fill:#fff;fill-opacity:1;stroke:color-mix(in srgb,#2F7A5E calc(var(--a)*100%),#B88A3B);stroke-width:2.2;filter:drop-shadow(0 2px 4px rgba(23,58,46,.25))}
+.mp-svg.v2 .mp-reg:hover .mp-b,.mp-svg.v2 .mp-reg.on .mp-b{fill:#173A2E;stroke:#B88A3B}
+.mp-svg.v2 .mp-n{fill:#173A2E;font-size:11.5px;font-weight:800}
+.mp-svg.v2 .mp-reg:hover .mp-n,.mp-svg.v2 .mp-reg.on .mp-n{fill:#fff}
+.mp-svg.v2 .mp-l{font-size:10.5px;font-weight:700;fill:#173A2E;stroke:rgba(255,255,255,.85);stroke-width:3px}
+.mp-svg.v2 .mp-reg.zero .mp-l{fill:#8C958E;font-weight:500;font-size:9.5px}
+.mp-scale{display:inline-flex;align-items:center;gap:3px}
+.mp-scale em{font-style:normal;font-size:11.5px;margin-inline:4px}
+.mp-scale i{width:18px!important;height:10px!important;border-radius:2px!important}
+.mp-scale i.s1{background:#CFE0D6}.mp-scale i.s2{background:#9DC3AE}.mp-scale i.s3{background:#5E9A7E}.mp-scale i.s4{background:#2F6E55}
+:root[data-theme="dark"] .mp-rgn{stroke:#0E1F1A}
+:root[data-theme="dark"] .mp-rgn.s0{fill:#22332D}
+:root[data-theme="dark"] .mp-rgn.s1{fill:#2C5546}:root[data-theme="dark"] .mp-rgn.s2{fill:#3B7560}:root[data-theme="dark"] .mp-rgn.s3{fill:#4F9479}:root[data-theme="dark"] .mp-rgn.s4{fill:#6DB596}
+:root[data-theme="dark"] .mp-svg.v2 .mp-l{fill:#E8EFEA;stroke:rgba(14,31,26,.85)}
+:root[data-theme="dark"] .mp-svg.v2 .mp-reg.zero .mp-l{fill:#8FA59B}
+:root[data-theme="dark"] .mp-svg.v2 .mp-b{fill:#0E1F1A}:root[data-theme="dark"] .mp-svg.v2 .mp-n{fill:#E8EFEA}
 </style>
 </head>
 <body>
@@ -19013,6 +19044,15 @@ function setShareTab(b) {
       } catch (err) { st.err = { forbidden: 'إنشاء روابط الاطلاع متاح لإدارة الشراكات ومدير النظام.', bad_expiry: 'مدة الرابط غير صحيحة (أقصى 90 يومًا).' }[err.code] || 'تعذّر إنشاء الرابط.'; }
       await load(); return;
     }
+    const dl = e.target.closest('[data-shdel]'), da = e.target.closest('[data-shdelall]');
+    if ((dl || da) && await confirmDlg(dl ? 'حذف هذا الرابط من القائمة نهائيًا؟' : 'حذف كل الروابط المنتهية والموقوفة من القائمة نهائيًا؟', { ok: 'حذف', danger: true })) {
+      try {
+        const r = await Cloud.rpc('shk_share_delete', { p_token: Cloud.token(), p_id: dl ? dl.dataset.shdel : null });
+        await Repo.log('share.delete', 'share', dl ? dl.dataset.shdel : 'all', 'رابط اطلاع', dl ? 'حُذف' : `حُذفت ${r && r.deleted || 0} روابط منتهية أو موقوفة`);
+        toast(dl ? 'حُذف الرابط' : `حُذفت ${nf((r && r.deleted) || 0)} روابط`);
+      } catch (err) { toast(err.status === 404 ? 'الحذف يحتاج تحديث الخادم (share_delete.sql)' : 'تعذّر الحذف', 'err'); }
+      await load(); return;
+    }
     const rv = e.target.closest('[data-shrevoke]');
     if (rv && await confirmDlg('إيقاف هذا الرابط؟ لن يعمل بعد الآن، وتُغلق جلسات من يتصفح به.', { ok: 'إيقاف الرابط', danger: true })) {
       try { await Cloud.rpc('shk_share_revoke', { p_token: Cloud.token(), p_id: rv.dataset.shrevoke }); await Repo.log('share.revoke', 'share', rv.dataset.shrevoke, 'رابط اطلاع', 'أُوقف'); toast('أُوقف الرابط'); } catch (_) { toast('تعذّر إيقاف الرابط', 'err'); }
@@ -19030,8 +19070,9 @@ function shareListHTML(list) {
       <td><div class="sh-tags">${(x.sections || []).map((k) => `<em>${esc(lab(k).split(' ')[0] === 'إظهار' ? 'بيانات التواصل' : lab(k))}</em>`).join('')}</div></td>
       <td class="small">${esc(fmtDT(x.expires))}</td><td class="small">${x.opens ? `${nf(x.opens)} مرة${x.last ? `<small class="muted xs" style="display:block">آخرها ${esc(fmtDT(x.last))}</small>` : ''}` : '—'}</td>
       <td>${x.revoked ? '<span class="chip">موقوف</span>' : live ? '<span class="chip ok">سارٍ</span>' : '<span class="chip">منتهٍ</span>'}</td>
-      <td>${live ? `<button type="button" class="btn sm ghost" data-shrevoke="${esc(x.id)}">${icon('x')} إيقاف</button>` : ''}</td></tr>`;
-  }).join('')}</tbody></table></div><p class="xs muted" style="margin-top:8px">لا يُحفظ الرابط نفسه على الخادم؛ لإرساله مرة أخرى أنشئ رابطًا جديدًا.</p>`;
+      <td>${live ? `<button type="button" class="btn sm ghost" data-shrevoke="${esc(x.id)}">${icon('x')} إيقاف</button>` : `<button type="button" class="btn sm ghost danger" data-shdel="${esc(x.id)}">${icon('trash')} حذف</button>`}</td></tr>`;
+  }).join('')}</tbody></table></div>
+    <div class="sh-foot"><p class="xs muted">لا يُحفظ الرابط نفسه على الخادم؛ لإرساله مرة أخرى أنشئ رابطًا جديدًا. لحذف رابط سارٍ أوقفه أولًا.</p>${list.some((x) => x.revoked || new Date(x.expires) <= new Date()) ? `<button type="button" class="btn sm ghost danger" data-shdelall>${icon('trash')} حذف كل الروابط المنتهية والموقوفة</button>` : ''}</div>`;
 }
 
 /* —— 04d-extprop.js —— */
@@ -31958,23 +31999,19 @@ function renderMap(el) {
     const list = base.filter((p) => !st.status || (st.status === 'prep' ? ['prep', 'sign'].includes(pStatus(p)) : pStatus(p) === st.status));
     const R = {}; list.forEach((p) => { const g = pRegion(p); (R[g.r || ''] = R[g.r || ''] || []).push({ p, inferred: g.inferred }); });
     const max = Math.max(1, ...KSA_REGIONS.map(([n]) => (R[n] || []).length));
-    /* الإسقاط: نفس إسقاط «حكاية الشراكة» */
-    const W = 1000, H = 760, lon0 = 34.4, lon1 = 55.8, lat0 = 16.2, lat1 = 32.3, k = Math.cos(24 * Math.PI / 180);
-    const sc = Math.min((W - 60) / ((lon1 - lon0) * k), (H - 60) / (lat1 - lat0));
-    const ox = (W - (lon1 - lon0) * k * sc) / 2, oy = (H - (lat1 - lat0) * sc) / 2;
-    const xy = (lon, lat) => [ox + (lon - lon0) * k * sc, oy + (lat1 - lat) * sc];
-    const path = TALE_KSA.map(([a, b], i) => { const [x, y] = xy(a, b); return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; }).join('') + 'Z';
-    const [hx, hy] = xy(46.72, 24.69);
-    const bubbles = KSA_REGIONS.map(([n, lon, lat], i) => {
-      const L_ = R[n] || [], c = L_.length, [x, y] = xy(lon, lat), r = c ? 14 + Math.sqrt(c / max) * 30 : 6;
-      const act = L_.filter((o) => ['active', 'soon'].includes(pStatus(o.p))).length;
-      const arc = n === 'الرياض' || !c ? '' : `<path class="mp-arc" d="M${hx.toFixed(1)} ${hy.toFixed(1)} Q${((hx + x) / 2).toFixed(1)} ${(Math.min(hy, y) - 60).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}" style="--i:${i}"/>`;
-      return { arc, g: `<g class="mp-reg ${st.sel === n ? 'on' : ''} ${c ? '' : 'zero'}" data-reg="${esc(n)}" style="--i:${i}" tabindex="0" role="button" aria-label="${esc(n)}: ${c} شراكة">
-        ${c ? `<circle class="mp-pulse" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/>` : ''}
-        <circle class="mp-b" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" style="--a:${c ? (act / c).toFixed(2) : 0}"/>
-        ${c ? `<text class="mp-n" x="${x.toFixed(1)}" y="${(y + 6).toFixed(1)}">${c}</text>` : ''}
-        <text class="mp-l" x="${x.toFixed(1)}" y="${(y + r + 18).toFixed(1)}">${esc(n)}</text></g>` };
-    });
+    /* خريطة بحدود المناطق الثلاث عشرة: كل منطقة ملوّنة بقدر شراكاتها، وشارة صغيرة بالعدد في مركزها */
+    const G = KSA_REG_SHAPES, [, , W, H] = G.vb.split(' ').map(Number);
+    const hq = G.r.find((g) => g.ar === 'الرياض');
+    const top4 = max >= 4 ? 4 : max + 1; /* أغمق درجة تظهر فقط حين تتفاوت المناطق فعلًا */
+    const shade = (c) => (c ? Math.max(1, Math.min(top4, Math.ceil((c / max) * top4))) : 0); /* 0 = بلا شراكات، 1..4 تدرّج */
+    const regions = G.r.map((g, i) => { const L_ = R[g.ar] || [], c = L_.length;
+      return `<path class="mp-rgn s${shade(c)} ${st.sel === g.ar ? 'on' : ''}" d="${g.d}" data-reg="${esc(g.ar)}" style="--i:${i}" tabindex="0" role="button" aria-label="${esc(g.ar)}: ${c} شراكة"/>`; }).join('');
+    const arcs = hq ? G.r.filter((g) => g.ar !== 'الرياض' && (R[g.ar] || []).length).map((g, i) => `<path class="mp-arc" d="M${hq.x} ${hq.y} Q${((hq.x + g.x) / 2).toFixed(1)} ${(Math.min(hq.y, g.y) - 45).toFixed(1)} ${g.x} ${g.y}" style="--i:${i}"/>`).join('') : '';
+    const bubbles = G.r.map((g, i) => { const L_ = R[g.ar] || [], c = L_.length, act = L_.filter((o) => ['active', 'soon'].includes(pStatus(o.p))).length, r = c ? 10 + Math.min(5, Math.sqrt(c / max) * 5) : 0;
+      return { g: `<g class="mp-reg ${st.sel === g.ar ? 'on' : ''} ${c ? '' : 'zero'}" data-reg="${esc(g.ar)}" style="--i:${i}">
+        ${c ? `<circle class="mp-b" cx="${g.x}" cy="${g.y}" r="${r.toFixed(1)}" style="--a:${(act / c).toFixed(2)}"/><text class="mp-n" x="${g.x}" y="${(g.y + 4.2).toFixed(1)}">${c}</text>` : ''}
+        <text class="mp-l" x="${g.x}" y="${(g.y + (c ? r + 13 : 4)).toFixed(1)}">${esc(g.ar)}</text></g>` }; });
+    const hx = hq ? hq.x : 0, hy = hq ? hq.y : 0;
     const nat = R[KSA_NATIONAL] || [], none = R[''] || [];
     const inferredN = list.filter((p) => !p.region && pRegion(p).r).length;
     const sel = st.sel, items = sel ? (R[sel] || []) : [];
@@ -31990,13 +32027,11 @@ function renderMap(el) {
           <div class="mp-list">${none.slice(0, 40).map(({ p }) => `<div class="mp-row ro"><a href="#/partnerships/${p.id}">${esc(partnerName(p))}</a>${canEdit ? `<select class="in sm" data-setreg="${p.id}"><option value="">المنطقة…</option>${KSA_REGION_NAMES.map((n) => `<option>${esc(n)}</option>`).join('')}</select>` : ''}</div>`).join('')}</div></div>` : ''}`;
     el.innerHTML = `<div class="ph"><div><h1>خريطة الشراكات</h1><p>انتشار الشراكات على مناطق المملكة. ${inferredN ? `${plural(inferredN, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة')} مستنتجة المنطقة من اسم الجهة ونصوص الشراكة — حدّدها من نموذج الشراكة لتثبيتها.` : ''}</p></div></div>
       <div class="mp-bar"><div class="seg">${STATUS.map(([k, l]) => `<button type="button" class="${st.status === k ? 'on' : ''}" data-mpst="${k}">${l}</button>`).join('')}</div>
-        <div class="mp-legend"><span><i class="lg-a"></i>سارية</span><span><i class="lg-o"></i>أخرى</span><span><i class="lg-hq"></i>مقر المؤسسة</span></div></div>
-      <div class="mp-wrap"><div class="mp-map panel"><svg viewBox="0 0 ${W} ${H}" class="mp-svg ${st.seen ? 'seen' : ''}" role="img" aria-label="خريطة المملكة بالشراكات">
-          <defs><radialGradient id="mpG" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="var(--mp-land2)"/><stop offset="1" stop-color="var(--mp-land)"/></radialGradient>
-            <pattern id="mpDots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" class="mp-dot"/></pattern></defs>
-          <path class="mp-land" d="${path}"/><path class="mp-dots" d="${path}"/><path class="mp-edge" d="${path}"/>
-          ${bubbles.map((b) => b.arc).join('')}
-          <g class="mp-hq"><circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="5"/><circle class="mp-hq-r" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="5"/></g>
+        <div class="mp-legend"><span class="mp-scale"><em>أقل</em><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><em>أكثر</em></span><span><i class="lg-a"></i>الغالب سارية</span><span><i class="lg-o"></i>الغالب غير سارية</span></div></div>
+      <div class="mp-wrap"><div class="mp-map panel"><svg viewBox="0 0 ${W} ${H}" class="mp-svg v2 ${st.seen ? 'seen' : ''}" role="img" aria-label="خريطة المملكة بالشراكات">
+          <defs><filter id="mpSh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#173A2E" flood-opacity=".14"/></filter></defs>
+          <g class="mp-rgns" filter="url(#mpSh)">${regions}</g>
+          ${arcs}
           ${bubbles.map((b) => b.g).join('')}
         </svg><div class="mp-tip" id="mpTip" hidden></div></div>
         <aside class="mp-side panel">${panel}</aside></div>`;
@@ -32019,7 +32054,7 @@ function renderMap(el) {
   };
   el.onmousemove = (e) => {
     const tip = $('#mpTip', el); if (!tip) return;
-    const g = e.target.closest('.mp-reg');
+    const g = e.target.closest('.mp-reg, .mp-rgn');
     if (!g) { tip.hidden = true; return; }
     const n = g.dataset.reg, L_ = base.filter((p) => pRegion(p).r === n);
     const act = L_.filter((p) => ['active', 'soon'].includes(pStatus(p))).length;
