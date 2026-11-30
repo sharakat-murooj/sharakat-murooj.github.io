@@ -9587,6 +9587,21 @@ html.theme-vt::view-transition-old(root),html.theme-vt::view-transition-new(root
 :root[data-theme="dark"] .mp-svg.v2 .mp-l{fill:#E8EFEA;stroke:rgba(14,31,26,.85)}
 :root[data-theme="dark"] .mp-svg.v2 .mp-reg.zero .mp-l{fill:#8FA59B}
 :root[data-theme="dark"] .mp-svg.v2 .mp-b{fill:#0E1F1A}:root[data-theme="dark"] .mp-svg.v2 .mp-n{fill:#E8EFEA}
+
+/* متابعة الإدارة: مطويّة في آخر الرئيسية */
+.h-ins-d>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:var(--paper);transition:border-color .2s,background .2s}
+.h-ins-d>summary::-webkit-details-marker{display:none}
+.h-ins-d>summary:hover{border-color:color-mix(in srgb,var(--petrol) 35%,var(--line))}
+.h-ins-d>summary h2{display:flex;align-items:center;gap:8px;margin:0;font-size:18px!important}
+.h-ins-d>summary h2 .ic{width:18px;height:18px;color:var(--gold);transition:transform .25s}
+.h-ins-d[open]>summary h2 .ic{transform:rotate(180deg)}
+.h-ins-d>summary p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.h-ins-tg{flex:none;font-size:13px;font-weight:600;color:var(--petrol);border:1px solid var(--line);border-radius:999px;padding:5px 14px}
+.h-ins-tg .c,.h-ins-d[open] .h-ins-tg .o{display:none}.h-ins-d[open] .h-ins-tg .c{display:inline}
+.h-ins-d[open]>summary{border-radius:12px 12px 0 0;border-bottom-color:transparent}
+.h-ins-b{border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:14px 16px 16px;background:var(--paper)}
+.h-ins-act{display:flex;justify-content:flex-end;margin-bottom:10px}
+[data-design="board"] .h-ins-d>summary,[data-design="board"] .h-ins-b,[data-design="board"] .h-ins-tg{border-radius:3px}
 </style>
 </head>
 <body>
@@ -19891,7 +19906,7 @@ function renderHome(el) {
     switch (s.id) {
       case 'hero': return homeHero();
       case 'kpis': return homeKpis(prev && prev.id === 'hero');
-      case 'golden': return goldSectionHTML(false) + homeInsightsHTML(false);
+      case 'golden': return goldSectionHTML(false);
       case 'featured': return homeFeatured();
       case 'gallery': return homeGallery();
       case 'stories': return homeStories();
@@ -19902,7 +19917,7 @@ function renderHome(el) {
     }
   }).join('');
   const o = D.settings.org;
-  el.innerHTML = `<div class="home">${html}
+  el.innerHTML = `<div class="home">${html}${homeInsightsHTML(false)}
     <footer class="hfoot"><span>${esc(o.name)} — ${esc(o.dept)}</span><span>${showDemo() ? 'تتضمن الصفحة بيانات تجريبية مميزة بوسم «تجريبي» ولا تمثل شراكات فعلية.' : ''}</span></footer></div>`;
   hydrateFiles(el);
   initHeroFX($('[data-hfx]', el), [[14, 34], [30, 58], [8, 62], [40, 30]]);
@@ -22142,10 +22157,14 @@ function obBody(list, all, animate) {
 function homeInsightsHTML(board) {
   if (!can('view.internal')) return '';
   const m = dashMetrics(visiblePartnerships()); if (!m.nd.length) return '';
-  return `<section class="hsec h-ins ${board ? 'bo' : ''}" aria-label="متابعة الإدارة"><div class="h-ins-h"><div><h2>متابعة الإدارة</h2><p>قيمة الشراكات المقيّمة، وما يحتاج قرارًا، واكتمال البيانات، وتوزيع المتابعة على الفريق.</p></div><a class="btn sm" href="#/dashboard">${icon('chart')} لوحة المؤشرات</a></div>
-    <div class="ob h-ob"><div class="ob-row ob-row2">${obCompass(valueData(m.nd))}${obFoot(m)}</div></div></section>`;
+  /* في آخر الرئيسية ومطويّة افتراضيًا؛ تتذكر المنصة آخر حالة (مفتوحة أو مطويّة) في هذا الجهاز */
+  let open = false; try { open = localStorage.getItem('shk_home_ins') === '1'; } catch (_) { /* */ }
+  return `<section class="hsec h-ins ${board ? 'bo' : ''}" aria-label="متابعة الإدارة"><details class="h-ins-d" ${open ? 'open' : ''} data-insd>
+    <summary class="h-ins-h"><div><h2>${icon('chevD')} متابعة الإدارة</h2><p>قيمة الشراكات المقيّمة، وما يحتاج قرارًا، واكتمال البيانات، وتوزيع المتابعة على الفريق.</p></div><span class="h-ins-tg"><span class="o">إظهار</span><span class="c">إخفاء</span></span></summary>
+    <div class="h-ins-b"><div class="h-ins-act"><a class="btn sm" href="#/dashboard">${icon('chart')} لوحة المؤشرات</a></div><div class="ob h-ob"><div class="ob-row ob-row2">${obCompass(valueData(m.nd))}${obFoot(m)}</div></div></div></details></section>`;
 }
 function bindHomeInsights(el) {
+  el.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('[data-insd]')) { try { localStorage.setItem('shk_home_ins', e.target.open ? '1' : '0'); } catch (_) { /* */ } } }, true);
   el.addEventListener('click', (e) => { const cf = e.target.closest('.h-ins [data-cf]'); if (!cf) return; e.preventDefault(); const [d, k] = cf.dataset.cf.split('|'); for (const x of Object.keys(App.dashF)) delete App.dashF[x]; App.dashF[d] = [k]; go('#/dashboard'); });
 }
 
@@ -28729,7 +28748,7 @@ function renderHomeBoard(el) {
       <ol class="bo-steps bo-steps2">${steps.map((s, i) => { const mx = Math.max(1, ...steps.map((x) => x.n)); return `<li style="--i:${i}"><a href="${s.h}"><span class="bo-jr-ic">${icon(['send', 'layers', 'leaf', 'award'][i] || 'flag')}<em>${BO_AR(i + 1)}</em></span><b class="cu" data-v="${s.n}">${s.n}</b><strong>${s.t}</strong><small>${s.d}</small><span class="bo-jr-bar"><i style="width:${Math.round(s.n / mx * 100)}%"></i></span></a></li>`; }).join('')}</ol></div>
     </section>
 
-    ${(D.settings.home.sections.find((x) => x.id === 'golden') || { on: true }).on ? goldSectionHTML(true) : ''}${homeInsightsHTML(true)}
+    ${(D.settings.home.sections.find((x) => x.id === 'golden') || { on: true }).on ? goldSectionHTML(true) : ''}
     ${spotL.length ? `<section class="bo-feat bo-spot bo-rv" data-tour="home-partnerships">
       <header class="bo-sh"><span class="bo-num">03</span><div><h2>شراكات مختارة</h2><p>نماذج من شراكات المؤسسة مع جهات حكومية وخاصة وغير ربحية</p></div>${pshowBtn('featured')}<a class="bo-more-l" href="#/partnerships">كل الشراكات ${icon('arrowL')}</a></header>
       <div id="spotBox">${spotHTML(spotL[0])}</div>
@@ -28749,6 +28768,7 @@ function renderHomeBoard(el) {
         ${logoSecs.length > 1 ? `<div class="logo-tabs" role="tablist"><button type="button" class="on" data-lsec="">الكل</button>${logoSecs.map((x) => `<button type="button" data-lsec="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}</header>
       ${logoGridHTML(logoItems)}</section>` : ''}
 
+    ${homeInsightsHTML(true)}
     <section class="bo-close bc2 bo-rv">
       <div class="bc-bg" aria-hidden="true"><svg width="100%" height="100%"><defs><pattern id="bcStar" width="120" height="120" patternUnits="userSpaceOnUse"><g fill="none" stroke-width="1"><rect x="30" y="30" width="60" height="60"/><rect x="30" y="30" width="60" height="60" transform="rotate(45 60 60)"/><circle cx="60" cy="60" r="10"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#bcStar)"/></svg>
         <svg class="bc-ring" viewBox="-200 -200 400 400"><g><circle r="180"/><circle r="150" class="d"/>${Array.from({ length: 24 }, (_, k) => { const a = k / 24 * Math.PI * 2; return `<circle class="p" r="3" cx="${(Math.cos(a) * 180).toFixed(1)}" cy="${(Math.sin(a) * 180).toFixed(1)}"/>`; }).join('')}<rect x="-70" y="-70" width="140" height="140"/><rect x="-70" y="-70" width="140" height="140" transform="rotate(45)"/></g></svg>
@@ -28763,7 +28783,7 @@ function renderHomeBoard(el) {
   runCountUps(el);
   boReveal(el);
   initHeroRot(el);
-  bindHome(el);
+  bindHome(el); bindHomeInsights(el);
   if (cuReduce()) $$('animateTransform', el).forEach((a) => a.remove());
   el.onclick = (e) => { const wm = e.target.closest('[data-wallmore]'); if (wm) { const w = wm.closest('.bo-wall'), on = w.classList.toggle('all'); wm.innerHTML = on ? `<span style="display:inline-flex;transform:rotate(180deg)">${icon('chevD')}</span> إظهار أقل` : `${icon('chevD')} إظهار المزيد (${wm.dataset.n})`; if (!on) w.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; } const s = e.target.closest('[data-story]'); if (s) { e.preventDefault(); openStory(s.dataset.story); } };
 }

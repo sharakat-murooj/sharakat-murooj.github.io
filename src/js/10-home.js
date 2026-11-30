@@ -42,7 +42,7 @@ function renderHome(el) {
     switch (s.id) {
       case 'hero': return homeHero();
       case 'kpis': return homeKpis(prev && prev.id === 'hero');
-      case 'golden': return goldSectionHTML(false) + homeInsightsHTML(false);
+      case 'golden': return goldSectionHTML(false);
       case 'featured': return homeFeatured();
       case 'gallery': return homeGallery();
       case 'stories': return homeStories();
@@ -53,7 +53,7 @@ function renderHome(el) {
     }
   }).join('');
   const o = D.settings.org;
-  el.innerHTML = `<div class="home">${html}
+  el.innerHTML = `<div class="home">${html}${homeInsightsHTML(false)}
     <footer class="hfoot"><span>${esc(o.name)} — ${esc(o.dept)}</span><span>${showDemo() ? 'تتضمن الصفحة بيانات تجريبية مميزة بوسم «تجريبي» ولا تمثل شراكات فعلية.' : ''}</span></footer></div>`;
   hydrateFiles(el);
   initHeroFX($('[data-hfx]', el), [[14, 34], [30, 58], [8, 62], [40, 30]]);

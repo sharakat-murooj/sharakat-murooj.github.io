@@ -5901,3 +5901,18 @@ html.theme-vt::view-transition-old(root),html.theme-vt::view-transition-new(root
 :root[data-theme="dark"] .mp-svg.v2 .mp-l{fill:#E8EFEA;stroke:rgba(14,31,26,.85)}
 :root[data-theme="dark"] .mp-svg.v2 .mp-reg.zero .mp-l{fill:#8FA59B}
 :root[data-theme="dark"] .mp-svg.v2 .mp-b{fill:#0E1F1A}:root[data-theme="dark"] .mp-svg.v2 .mp-n{fill:#E8EFEA}
+
+/* متابعة الإدارة: مطويّة في آخر الرئيسية */
+.h-ins-d>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:var(--paper);transition:border-color .2s,background .2s}
+.h-ins-d>summary::-webkit-details-marker{display:none}
+.h-ins-d>summary:hover{border-color:color-mix(in srgb,var(--petrol) 35%,var(--line))}
+.h-ins-d>summary h2{display:flex;align-items:center;gap:8px;margin:0;font-size:18px!important}
+.h-ins-d>summary h2 .ic{width:18px;height:18px;color:var(--gold);transition:transform .25s}
+.h-ins-d[open]>summary h2 .ic{transform:rotate(180deg)}
+.h-ins-d>summary p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.h-ins-tg{flex:none;font-size:13px;font-weight:600;color:var(--petrol);border:1px solid var(--line);border-radius:999px;padding:5px 14px}
+.h-ins-tg .c,.h-ins-d[open] .h-ins-tg .o{display:none}.h-ins-d[open] .h-ins-tg .c{display:inline}
+.h-ins-d[open]>summary{border-radius:12px 12px 0 0;border-bottom-color:transparent}
+.h-ins-b{border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:14px 16px 16px;background:var(--paper)}
+.h-ins-act{display:flex;justify-content:flex-end;margin-bottom:10px}
+[data-design="board"] .h-ins-d>summary,[data-design="board"] .h-ins-b,[data-design="board"] .h-ins-tg{border-radius:3px}

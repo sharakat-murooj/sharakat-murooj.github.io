@@ -121,10 +121,14 @@ function obBody(list, all, animate) {
 function homeInsightsHTML(board) {
   if (!can('view.internal')) return '';
   const m = dashMetrics(visiblePartnerships()); if (!m.nd.length) return '';
-  return `<section class="hsec h-ins ${board ? 'bo' : ''}" aria-label="متابعة الإدارة"><div class="h-ins-h"><div><h2>متابعة الإدارة</h2><p>قيمة الشراكات المقيّمة، وما يحتاج قرارًا، واكتمال البيانات، وتوزيع المتابعة على الفريق.</p></div><a class="btn sm" href="#/dashboard">${icon('chart')} لوحة المؤشرات</a></div>
-    <div class="ob h-ob"><div class="ob-row ob-row2">${obCompass(valueData(m.nd))}${obFoot(m)}</div></div></section>`;
+  /* في آخر الرئيسية ومطويّة افتراضيًا؛ تتذكر المنصة آخر حالة (مفتوحة أو مطويّة) في هذا الجهاز */
+  let open = false; try { open = localStorage.getItem('shk_home_ins') === '1'; } catch (_) { /* */ }
+  return `<section class="hsec h-ins ${board ? 'bo' : ''}" aria-label="متابعة الإدارة"><details class="h-ins-d" ${open ? 'open' : ''} data-insd>
+    <summary class="h-ins-h"><div><h2>${icon('chevD')} متابعة الإدارة</h2><p>قيمة الشراكات المقيّمة، وما يحتاج قرارًا، واكتمال البيانات، وتوزيع المتابعة على الفريق.</p></div><span class="h-ins-tg"><span class="o">إظهار</span><span class="c">إخفاء</span></span></summary>
+    <div class="h-ins-b"><div class="h-ins-act"><a class="btn sm" href="#/dashboard">${icon('chart')} لوحة المؤشرات</a></div><div class="ob h-ob"><div class="ob-row ob-row2">${obCompass(valueData(m.nd))}${obFoot(m)}</div></div></div></details></section>`;
 }
 function bindHomeInsights(el) {
+  el.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('[data-insd]')) { try { localStorage.setItem('shk_home_ins', e.target.open ? '1' : '0'); } catch (_) { /* */ } } }, true);
   el.addEventListener('click', (e) => { const cf = e.target.closest('.h-ins [data-cf]'); if (!cf) return; e.preventDefault(); const [d, k] = cf.dataset.cf.split('|'); for (const x of Object.keys(App.dashF)) delete App.dashF[x]; App.dashF[d] = [k]; go('#/dashboard'); });
 }
 

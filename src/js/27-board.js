@@ -157,7 +157,7 @@ function renderHomeBoard(el) {
       <ol class="bo-steps bo-steps2">${steps.map((s, i) => { const mx = Math.max(1, ...steps.map((x) => x.n)); return `<li style="--i:${i}"><a href="${s.h}"><span class="bo-jr-ic">${icon(['send', 'layers', 'leaf', 'award'][i] || 'flag')}<em>${BO_AR(i + 1)}</em></span><b class="cu" data-v="${s.n}">${s.n}</b><strong>${s.t}</strong><small>${s.d}</small><span class="bo-jr-bar"><i style="width:${Math.round(s.n / mx * 100)}%"></i></span></a></li>`; }).join('')}</ol></div>
     </section>
 
-    ${(D.settings.home.sections.find((x) => x.id === 'golden') || { on: true }).on ? goldSectionHTML(true) : ''}${homeInsightsHTML(true)}
+    ${(D.settings.home.sections.find((x) => x.id === 'golden') || { on: true }).on ? goldSectionHTML(true) : ''}
     ${spotL.length ? `<section class="bo-feat bo-spot bo-rv" data-tour="home-partnerships">
       <header class="bo-sh"><span class="bo-num">03</span><div><h2>شراكات مختارة</h2><p>نماذج من شراكات المؤسسة مع جهات حكومية وخاصة وغير ربحية</p></div>${pshowBtn('featured')}<a class="bo-more-l" href="#/partnerships">كل الشراكات ${icon('arrowL')}</a></header>
       <div id="spotBox">${spotHTML(spotL[0])}</div>
@@ -177,6 +177,7 @@ function renderHomeBoard(el) {
         ${logoSecs.length > 1 ? `<div class="logo-tabs" role="tablist"><button type="button" class="on" data-lsec="">الكل</button>${logoSecs.map((x) => `<button type="button" data-lsec="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}</header>
       ${logoGridHTML(logoItems)}</section>` : ''}
 
+    ${homeInsightsHTML(true)}
     <section class="bo-close bc2 bo-rv">
       <div class="bc-bg" aria-hidden="true"><svg width="100%" height="100%"><defs><pattern id="bcStar" width="120" height="120" patternUnits="userSpaceOnUse"><g fill="none" stroke-width="1"><rect x="30" y="30" width="60" height="60"/><rect x="30" y="30" width="60" height="60" transform="rotate(45 60 60)"/><circle cx="60" cy="60" r="10"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#bcStar)"/></svg>
         <svg class="bc-ring" viewBox="-200 -200 400 400"><g><circle r="180"/><circle r="150" class="d"/>${Array.from({ length: 24 }, (_, k) => { const a = k / 24 * Math.PI * 2; return `<circle class="p" r="3" cx="${(Math.cos(a) * 180).toFixed(1)}" cy="${(Math.sin(a) * 180).toFixed(1)}"/>`; }).join('')}<rect x="-70" y="-70" width="140" height="140"/><rect x="-70" y="-70" width="140" height="140" transform="rotate(45)"/></g></svg>
@@ -191,7 +192,7 @@ function renderHomeBoard(el) {
   runCountUps(el);
   boReveal(el);
   initHeroRot(el);
-  bindHome(el);
+  bindHome(el); bindHomeInsights(el);
   if (cuReduce()) $$('animateTransform', el).forEach((a) => a.remove());
   el.onclick = (e) => { const wm = e.target.closest('[data-wallmore]'); if (wm) { const w = wm.closest('.bo-wall'), on = w.classList.toggle('all'); wm.innerHTML = on ? `<span style="display:inline-flex;transform:rotate(180deg)">${icon('chevD')}</span> إظهار أقل` : `${icon('chevD')} إظهار المزيد (${wm.dataset.n})`; if (!on) w.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; } const s = e.target.closest('[data-story]'); if (s) { e.preventDefault(); openStory(s.dataset.story); } };
 }
