@@ -49,7 +49,7 @@ function initHeroRot(root) {
     box.querySelectorAll('.hrot-s').forEach((s, j) => { s.classList.toggle('on', j === i); s.classList.toggle('prev', j === (i - 1 + n) % n); });
     box.querySelectorAll('[data-hc]').forEach((s, j) => s.classList.toggle('on', j === i));
     box.querySelectorAll('[data-hd]').forEach((s, j) => s.classList.toggle('on', j === i));
-    const twin = root.querySelector('[data-hrot-twin]'); if (twin) { const nx = box.querySelectorAll('.hrot-s img')[(i + 1) % n]; if (nx) { twin.classList.remove('in'); void twin.offsetWidth; twin.src = nx.src || ''; twin.classList.add('in'); } const cap = root.querySelector('[data-hrot-twincap]'); const sl = box.querySelectorAll('.hrot-s')[(i + 1) % n]; if (cap && sl) cap.textContent = sl.getAttribute('aria-label') || ''; }
+    const twin = root.querySelector('[data-hrot-twin]'); if (twin) { const nx = box.querySelectorAll('.hrot-s img')[(i + 1) % n]; if (nx) { twin.classList.remove('in'); void twin.offsetWidth; twin.src = nx.src || ''; twin.classList.add('in'); } const cap = root.querySelector('[data-hrot-twincap]'); const sl = box.querySelectorAll('.hrot-s')[(i + 1) % n]; if (cap && sl) cap.textContent = sl.getAttribute('aria-label') || ''; const fig = twin.closest('figure'); if (fig && sl) { fig.dataset.twinpid = sl.dataset.hpid || ''; fig.classList.toggle('clk', !!sl.dataset.hpid); } }
   };
   clearInterval(App.hrotT);
   if (n > 1) App.hrotT = setInterval(() => { if (!document.body.contains(box)) return clearInterval(App.hrotT); if (!paused && !document.hidden) show(i + 1); }, 5200);
@@ -59,6 +59,9 @@ function initHeroRot(root) {
     const s = e.target.closest('[data-hpid]') || (e.target.closest('.hrot-cap') && box.querySelector('.hrot-s.on[data-hpid]'));
     if (s) { e.stopPropagation(); paused = true; hrotPopover(s.dataset.hpid, box, () => { paused = false; }); }
   });
+  /* الصورة الصغيرة المجاورة تعرض الشراكة التالية: الضغط عليها يقدّمها للواجهة ويفتح بطاقتها */
+  const twinFig = root.querySelector('[data-hrot-twin]') && root.querySelector('[data-hrot-twin]').closest('figure');
+  if (twinFig) { twinFig.setAttribute('role', 'button'); twinFig.tabIndex = 0; const go = () => { const pid = twinFig.dataset.twinpid; show(i + 1); if (pid) { paused = true; hrotPopover(pid, box, () => { paused = false; }); } }; twinFig.addEventListener('click', go); twinFig.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); }
   setTimeout(() => show(0), 30);
 }
 /* بطاقة تفاصيل الشراكة فوق الصورة؛ تُغلق بالضغط خارجها أو Esc */

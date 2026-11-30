@@ -1062,3 +1062,9 @@
 :root[data-theme="dark"] .logo-cell .lg img{opacity:.92;filter:grayscale(1) contrast(1.05)}
 :root[data-theme="dark"] .logo-cell:hover .lg img{filter:none;opacity:1}
 :root[data-theme="dark"] .logo-cell:hover{background:rgba(255,255,255,.03)}
+.bo-medal{grid-template-rows:auto auto;align-content:center;gap:4px}
+.bo-medal b{margin-top:0!important;font-size:36px}
+.bo-medal span{margin-top:0!important;font-size:12px;line-height:1.2}
+.bo-ph.b.clk{cursor:pointer;transition:transform .25s,box-shadow .25s}
+.bo-ph.b.clk:hover{transform:translateY(-3px);box-shadow:0 22px 40px -22px rgba(15,68,51,.55)}
+.bo-ph.b.clk:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
