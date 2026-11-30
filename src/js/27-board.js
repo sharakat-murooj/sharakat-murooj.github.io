@@ -192,7 +192,7 @@ function renderHomeBoard(el) {
   runCountUps(el);
   boReveal(el);
   initHeroRot(el);
-  bindHome(el); bindHomeInsights(el);
+  bindHome(el); bindHomeInsights(el); homeLayout(el);
   if (cuReduce()) $$('animateTransform', el).forEach((a) => a.remove());
   el.onclick = (e) => { const wm = e.target.closest('[data-wallmore]'); if (wm) { const w = wm.closest('.bo-wall'), on = w.classList.toggle('all'); wm.innerHTML = on ? `<span style="display:inline-flex;transform:rotate(180deg)">${icon('chevD')}</span> إظهار أقل` : `${icon('chevD')} إظهار المزيد (${wm.dataset.n})`; if (!on) w.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; } const s = e.target.closest('[data-story]'); if (s) { e.preventDefault(); openStory(s.dataset.story); } };
 }

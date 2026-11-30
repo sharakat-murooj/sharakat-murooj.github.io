@@ -59,6 +59,7 @@ function renderHome(el) {
   initHeroFX($('[data-hfx]', el), [[14, 34], [30, 58], [8, 62], [40, 30]]);
   initHeroRot(el);
   bindHome(el); bindHomeInsights(el); bindTips(el);
+  homeLayout(el);
 }
 
 function homeHero() {

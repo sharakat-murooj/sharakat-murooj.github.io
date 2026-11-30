@@ -9602,6 +9602,40 @@ html.theme-vt::view-transition-old(root),html.theme-vt::view-transition-new(root
 .h-ins-b{border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:14px 16px 16px;background:var(--paper)}
 .h-ins-act{display:flex;justify-content:flex-end;margin-bottom:10px}
 [data-design="board"] .h-ins-d>summary,[data-design="board"] .h-ins-b,[data-design="board"] .h-ins-tg{border-radius:3px}
+
+/* ===== تخصيص الرئيسية ===== */
+.bo-home,.home{position:relative}
+.he-bar{position:absolute;top:12px;inset-inline-end:14px;z-index:30;display:flex;align-items:center;gap:4px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--paper) 88%,transparent);border:1px solid var(--line);backdrop-filter:blur(6px);box-shadow:0 6px 16px -10px rgba(0,0,0,.35)}
+.he-ic{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;border:0;background:none;color:var(--muted);cursor:pointer;transition:background .2s,color .2s}
+.he-ic .ic{width:15px;height:15px}
+.he-ic:hover{background:var(--mist,rgba(0,0,0,.05));color:var(--petrol)}
+.he-ic.ok{color:#fff;background:var(--petrol)}.he-ic.ok:hover{color:#fff;opacity:.9}
+.he-tools{display:none;gap:2px}
+.he-on .he-tools{display:inline-flex}.he-on [data-he="edit"]{display:none}
+.he-hidden{display:none!important}
+.he-on .he-hidden{display:block!important;opacity:.38;filter:grayscale(.7);max-height:180px;overflow:hidden}
+.he-on>section:not(.bo-hero):not(.bo-quick):not(.bo-close):not(.hero)[data-hk]{position:relative;outline:2px dashed color-mix(in srgb,var(--gold) 55%,transparent);outline-offset:-6px;border-radius:6px}
+.he-ctl{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:25;display:flex;align-items:center;gap:2px;padding:3px 4px 3px 10px;border-radius:999px;background:var(--petrol);color:#fff;box-shadow:0 8px 20px -10px rgba(0,0,0,.5)}
+.he-ctl b{font-size:12px;font-weight:600;padding-inline:8px 4px;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.he-ctl .he-ic{color:#fff;width:28px;height:28px}.he-ctl .he-ic:hover{background:rgba(255,255,255,.16);color:#fff}
+.he-ctl [data-hm="-1"] .ic{transform:rotate(180deg)}
+.he-hidden>.he-ctl{background:#7a7a7a}
+.he-on>section[data-hk] .bo-rv,.he-on>section.bo-rv{opacity:1!important;transform:none!important}
+@media print{.he-bar,.he-ctl{display:none!important}}
+.he-on .he-bar{position:fixed;top:auto;bottom:22px;inset-inline-end:auto;left:50%;transform:translateX(-50%);z-index:60;padding:4px;box-shadow:0 14px 30px -14px rgba(0,0,0,.5)}
+.he-on .he-bar .he-ic{width:36px;height:36px}
+
+.he-bar.in-tools{position:static;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none}
+.he-bar.in-tools [data-he="edit"]{width:36px;height:36px;background:rgba(255,255,255,.9);color:#16222A;border-radius:10px}
+.he-on .he-bar.in-tools{background:color-mix(in srgb,var(--paper) 92%,transparent);border:1px solid var(--line);padding:4px}
+
+.he-float{display:none;position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:60;align-items:center;gap:4px;padding:5px 6px 5px 5px;border-radius:999px;background:var(--paper);border:1px solid var(--line);box-shadow:0 14px 34px -14px rgba(0,0,0,.5)}
+.he-on>.he-float{display:flex}
+.he-float .he-ic{width:36px;height:36px}
+.he-fl-t{font-size:12.5px;font-weight:600;color:var(--ink-2);padding-inline:12px 6px}
+.he-on .he-bar{display:none}
+[data-design="board"] .he-float{border-radius:6px}
+.he-float{left:18px;bottom:78px;transform:none}
 </style>
 </head>
 <body>
@@ -19923,6 +19957,7 @@ function renderHome(el) {
   initHeroFX($('[data-hfx]', el), [[14, 34], [30, 58], [8, 62], [40, 30]]);
   initHeroRot(el);
   bindHome(el); bindHomeInsights(el); bindTips(el);
+  homeLayout(el);
 }
 
 function homeHero() {
@@ -21165,6 +21200,72 @@ function taleRun(el, { nums, chs, projects, mapMode, nPartners, years = [], sect
     last = -1; kick(); return true;
   };
   build();
+}
+
+/* —— 10f-homeedit.js —— */
+/* =====================================================================
+   تخصيص الرئيسية لكل مستخدم: ترتيب الأقسام وإخفاؤها، مع حفظ واستعادة الافتراضي بضغطة.
+   - يُحفظ في هذا الجهاز لكل حساب ولكل شكل (القائمة الجانبية / العلوية) على حدة.
+   - الواجهة الافتتاحية والاختصارات وخاتمة الصفحة ثابتة في مكانها.
+   ===================================================================== */
+const HE_FIXED = new Set(['bo-hero', 'bo-quick', 'bo-close', 'hero']);
+const heKey = () => { let a = ''; try { a = currentAccountId() || ''; } catch (_) { /* */ } return `shk_home_layout:${a || 'local'}:${design()}`; };
+const heLoad = () => { try { return JSON.parse(localStorage.getItem(heKey()) || 'null'); } catch (_) { return null; } };
+const heSave = (v) => { try { v ? localStorage.setItem(heKey(), JSON.stringify(v)) : localStorage.removeItem(heKey()); } catch (_) { /* */ } };
+/* مفتاح ثابت لكل قسم: عنوانه أو اسمه، وإلا أول صنف له */
+function heSecKey(s) {
+  const c = (s.className || '').split(/\s+/)[0];
+  if (HE_FIXED.has(c)) return c;
+  return (s.getAttribute('aria-label') || (s.querySelector('h2') || {}).textContent || c || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+}
+const heName = (s) => { const t = (s.querySelector('h2') || {}).textContent || s.getAttribute('aria-label') || ''; return t.trim().replace(/^\d+\s*/, '') || 'قسم'; };
+function heSections(box) { return [...box.children].filter((x) => x.tagName === 'SECTION' && !HE_FIXED.has(heSecKey(x))); }
+
+function homeLayout(el) {
+  const box = el.querySelector('.bo-home, .home'); if (!box || App.share) return;
+  const secs = heSections(box); if (!secs.length) return;
+  secs.forEach((s) => { s.dataset.hk = heSecKey(s); });
+  /* تطبيق الترتيب والإخفاء المحفوظين */
+  const L0 = heLoad();
+  if (L0) {
+    const anchor = secs[secs.length - 1].nextElementSibling;
+    const byKey = new Map(secs.map((s) => [s.dataset.hk, s]));
+    const ordered = [...(L0.order || []).map((k) => byKey.get(k)).filter(Boolean), ...secs.filter((s) => !(L0.order || []).includes(s.dataset.hk))];
+    ordered.forEach((s) => box.insertBefore(s, anchor));
+    secs.forEach((s) => s.classList.toggle('he-hidden', (L0.hidden || []).includes(s.dataset.hk)));
+  }
+  /* زر التعديل الصغير أعلى الرئيسية */
+  const bar = document.createElement('div'); bar.className = 'he-bar no-print';
+  bar.innerHTML = `<button type="button" class="he-ic" data-he="edit" title="تخصيص أقسام الرئيسية" aria-label="تخصيص أقسام الرئيسية">${icon('edit')}</button>`;
+  /* شريط الحفظ يطفو أسفل الشاشة أثناء التعديل */
+  const fl = document.createElement('div'); fl.className = 'he-float no-print';
+  fl.innerHTML = `<span class="he-fl-t">ترتيب الرئيسية</span><button type="button" class="he-ic ok" data-he="save" title="حفظ الترتيب" aria-label="حفظ">${icon('check')}</button><button type="button" class="he-ic" data-he="cancel" title="إلغاء التعديل" aria-label="إلغاء">${icon('x')}</button><button type="button" class="he-ic" data-he="reset" title="استعادة الوضع الافتراضي" aria-label="استعادة الوضع الافتراضي">${icon('history')}</button>`;
+  box.appendChild(fl);
+  const tools = box.querySelector('.hero-tools'); /* النسخة الجانبية: بجوار أدوات الواجهة الموجودة */
+  if (tools) { bar.classList.add('in-tools'); tools.prepend(bar); } else box.prepend(bar);
+  const ctrl = (s) => `<div class="he-ctl no-print"><b>${esc(heName(s))}</b><button type="button" class="he-ic" data-hm="-1" title="لأعلى">${icon('chevD')}</button><button type="button" class="he-ic" data-hm="1" title="لأسفل">${icon('chevD')}</button><button type="button" class="he-ic" data-hv title="إخفاء أو إظهار">${icon('eye')}</button></div>`;
+  const enter = () => { box.classList.add('he-on'); heSections(box).forEach((s) => { if (!s.querySelector(':scope > .he-ctl')) s.insertAdjacentHTML('afterbegin', ctrl(s)); }); };
+  const leave = () => { box.classList.remove('he-on'); box.querySelectorAll('.he-ctl').forEach((c) => c.remove()); };
+  const onBar = (e) => {
+    const b = e.target.closest('[data-he]'); if (!b) return;
+    const a = b.dataset.he;
+    if (a === 'edit') return enter();
+    if (a === 'save') { const cur = heSections(box); heSave({ order: cur.map((s) => s.dataset.hk), hidden: cur.filter((s) => s.classList.contains('he-hidden')).map((s) => s.dataset.hk) }); leave(); toast('حُفظ ترتيب الرئيسية'); return; }
+    if (a === 'cancel') { leave(); route(); return; }
+    if (a === 'reset') { heSave(null); leave(); route(); toast('استُعيد الوضع الافتراضي للرئيسية'); }
+  };
+  bar.addEventListener('click', onBar); fl.addEventListener('click', onBar);
+  box.addEventListener('click', (e) => {
+    if (!box.classList.contains('he-on')) return;
+    const m = e.target.closest('[data-hm]'), v = e.target.closest('[data-hv]');
+    if (!m && !v) return;
+    e.preventDefault(); e.stopPropagation();
+    const s = (m || v).closest('section'); const list = heSections(box); const i = list.indexOf(s);
+    if (v) { s.classList.toggle('he-hidden'); return; }
+    const d = +m.dataset.hm, j = i + d; if (j < 0 || j >= list.length) return;
+    if (d < 0) box.insertBefore(s, list[j]); else box.insertBefore(s, list[j].nextElementSibling);
+    s.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, true);
 }
 
 /* —— 11-dashboard.js —— */
@@ -28783,7 +28884,7 @@ function renderHomeBoard(el) {
   runCountUps(el);
   boReveal(el);
   initHeroRot(el);
-  bindHome(el); bindHomeInsights(el);
+  bindHome(el); bindHomeInsights(el); homeLayout(el);
   if (cuReduce()) $$('animateTransform', el).forEach((a) => a.remove());
   el.onclick = (e) => { const wm = e.target.closest('[data-wallmore]'); if (wm) { const w = wm.closest('.bo-wall'), on = w.classList.toggle('all'); wm.innerHTML = on ? `<span style="display:inline-flex;transform:rotate(180deg)">${icon('chevD')}</span> إظهار أقل` : `${icon('chevD')} إظهار المزيد (${wm.dataset.n})`; if (!on) w.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; } const s = e.target.closest('[data-story]'); if (s) { e.preventDefault(); openStory(s.dataset.story); } };
 }
