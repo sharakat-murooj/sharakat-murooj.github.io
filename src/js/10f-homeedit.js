@@ -31,7 +31,7 @@ function homeLayout(el) {
   }
   /* زر التعديل الصغير أعلى الرئيسية */
   const bar = document.createElement('div'); bar.className = 'he-bar no-print';
-  bar.innerHTML = `<button type="button" class="he-ic" data-he="edit" title="تخصيص أقسام الرئيسية" aria-label="تخصيص أقسام الرئيسية">${icon('edit')}</button>`;
+  bar.innerHTML = `<button type="button" class="he-ic" data-he="edit" title="تخصيص أقسام الرئيسية" aria-label="تخصيص أقسام الرئيسية">${icon('edit')}</button><button type="button" class="he-ic ok he-done" data-he="save" title="حفظ والخروج من التعديل" aria-label="حفظ والخروج من التعديل">${icon('check')}</button>`;
   /* شريط الحفظ يطفو أسفل الشاشة أثناء التعديل */
   const fl = document.createElement('div'); fl.className = 'he-float no-print';
   fl.innerHTML = `<span class="he-fl-t">ترتيب الرئيسية</span><button type="button" class="he-ic ok" data-he="save" title="حفظ الترتيب" aria-label="حفظ">${icon('check')}</button><button type="button" class="he-ic" data-he="cancel" title="إلغاء التعديل" aria-label="إلغاء">${icon('x')}</button><button type="button" class="he-ic" data-he="reset" title="استعادة الوضع الافتراضي" aria-label="استعادة الوضع الافتراضي">${icon('history')}</button>`;

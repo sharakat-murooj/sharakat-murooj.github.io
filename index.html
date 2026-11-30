@@ -9633,9 +9633,15 @@ html.theme-vt::view-transition-old(root),html.theme-vt::view-transition-new(root
 .he-on>.he-float{display:flex}
 .he-float .he-ic{width:36px;height:36px}
 .he-fl-t{font-size:12.5px;font-weight:600;color:var(--ink-2);padding-inline:12px 6px}
-.he-on .he-bar{display:none}
 [data-design="board"] .he-float{border-radius:6px}
 .he-float{left:18px;bottom:78px;transform:none}
+
+/* أثناء التعديل: علامة ✓ مكان القلم للحفظ والخروج */
+.he-bar .he-done{display:none}
+.he-on .he-bar{display:flex!important;position:absolute!important;top:12px!important;bottom:auto!important;left:auto!important;inset-inline-end:14px!important;transform:none!important;padding:3px!important}
+.he-on .he-bar.in-tools{position:static!important}
+.he-on .he-bar [data-he="edit"]{display:none}
+.he-on .he-bar .he-done{display:inline-grid;width:36px;height:36px;box-shadow:0 0 0 4px color-mix(in srgb,var(--petrol) 18%,transparent)}
 </style>
 </head>
 <body>
@@ -21236,7 +21242,7 @@ function homeLayout(el) {
   }
   /* زر التعديل الصغير أعلى الرئيسية */
   const bar = document.createElement('div'); bar.className = 'he-bar no-print';
-  bar.innerHTML = `<button type="button" class="he-ic" data-he="edit" title="تخصيص أقسام الرئيسية" aria-label="تخصيص أقسام الرئيسية">${icon('edit')}</button>`;
+  bar.innerHTML = `<button type="button" class="he-ic" data-he="edit" title="تخصيص أقسام الرئيسية" aria-label="تخصيص أقسام الرئيسية">${icon('edit')}</button><button type="button" class="he-ic ok he-done" data-he="save" title="حفظ والخروج من التعديل" aria-label="حفظ والخروج من التعديل">${icon('check')}</button>`;
   /* شريط الحفظ يطفو أسفل الشاشة أثناء التعديل */
   const fl = document.createElement('div'); fl.className = 'he-float no-print';
   fl.innerHTML = `<span class="he-fl-t">ترتيب الرئيسية</span><button type="button" class="he-ic ok" data-he="save" title="حفظ الترتيب" aria-label="حفظ">${icon('check')}</button><button type="button" class="he-ic" data-he="cancel" title="إلغاء التعديل" aria-label="إلغاء">${icon('x')}</button><button type="button" class="he-ic" data-he="reset" title="استعادة الوضع الافتراضي" aria-label="استعادة الوضع الافتراضي">${icon('history')}</button>`;
