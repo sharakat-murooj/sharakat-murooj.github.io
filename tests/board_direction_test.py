@@ -27,7 +27,7 @@ async def main():
         ok('hero figures are live counts (signed this year, latest signing) and medal = partners', (await E("(()=>{const b=document.querySelector('.bo-hero-facts b.cu');return b?+b.dataset.v:0})()")) == yr and await E("!!document.querySelector('.bo-hero-facts .txt a[href^=\"#/partnerships/\"]')") and await E("+document.querySelector('.bo-medal b').textContent") == lc['partners'], yr)
         ok('numbered home sections (figures, journey, partnerships, stories, field, partners)', await E("['.bo-figs','.bo-journey','.bo-feat','.bo-stories','.bo-gal','.bo-logos'].every(s=>document.querySelector(s))"))
         ok('journey has four steps', await E("document.querySelectorAll('.bo-steps li').length") == 4)
-        ok('partners grid lists every partner with a published partnership', await E("document.querySelectorAll('.bo-logos .logo-cell').length") == await E("new Set(publicPartnerships().map(p=>p.partnerId).filter(id=>partnerById(id))).size"))
+        ok('partners grid lists every partner (show-all button for the rest)', await E("document.querySelectorAll('.bo-logos .logo-cell').length") == await E("new Set(livePs(visiblePartnerships({includeDrafts:false})).map(p=>p.partnerId).filter(id=>partnerById(id)&&!partnerById(id).target)).size"))
         await E("window.scrollTo(0, document.body.scrollHeight)"); await pg.wait_for_timeout(1200)
         ok('sections reveal on scroll', await E("[...document.querySelectorAll('.bo-home .bo-rv')].every(e=>e.classList.contains('bo-on'))"))
         ok('reveal class does not collide with the input class .in', await E("getComputedStyle(document.querySelector('.bo-journey')).borderTopWidth") == '0px')

@@ -1068,3 +1068,14 @@
 .bo-ph.b.clk{cursor:pointer;transition:transform .25s,box-shadow .25s}
 .bo-ph.b.clk:hover{transform:translateY(-3px);box-shadow:0 22px 40px -22px rgba(15,68,51,.55)}
 .bo-ph.b.clk:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+
+/* مسافات أقل بين أقسام الرئيسية العلوية */
+.bo-home>section{padding-block:56px}
+.bo-home .bo-sh{margin-bottom:22px}
+/* شركاؤنا: أول 21 جهة ثم «عرض كل الشركاء» */
+.logo-grid.clip:not(.all):not(.sel) .logo-cell.more{display:none}
+.logo-more{display:flex;justify-content:center;margin-top:18px}
+[data-design="board"] .logo-more .btn{border-radius:3px}
+.bo-home>section:not(.bo-hero):not(.bo-close):not(.bo-quick){padding-top:40px;padding-bottom:12px}
+.bo-home>section.bo-close{margin-top:48px}
+@media (max-width:720px){.bo-home>section:not(.bo-hero):not(.bo-close):not(.bo-quick){padding-top:32px;padding-bottom:8px}}

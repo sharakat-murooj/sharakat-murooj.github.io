@@ -109,8 +109,7 @@ function renderHomeBoard(el) {
   const spotL = (featuredList().length ? featuredList() : publicPartnerships().filter((p) => ['active', 'soon'].includes(pStatus(p)))).slice(0, 6);
   const galAll = fieldPhotos(); if (spotL[0] && galAll.length > 3 && galAll[0].fileId === spotL[0].coverFileId) galAll.push(galAll.shift());
   const galItems = galAll.slice(0, 7);
-  const logoMap = new Map(); publicPartnerships().forEach((p) => { const pr = partnerById(p.partnerId); if (pr && !logoMap.has(pr.id)) logoMap.set(pr.id, { pr, p }); });
-  const logoItems = [...logoMap.values()].sort((a, b) => !!b.pr.logoFileId - !!a.pr.logoFileId);
+  const logoItems = partnerLogoItems();
   const logoSecs = L('sectors').filter((x) => logoItems.some((i) => i.pr.sector === x));
   const st = (k) => list.filter((p) => k.includes(pStatus(p))).length;
   const steps = [
@@ -176,7 +175,7 @@ function renderHomeBoard(el) {
     ${logoItems.length ? `<section class="bo-logos bo-rv" aria-label="الشركاء">
       <header class="bo-sh"><span class="bo-num">${boIdx(3 + !!spotL.length + !!stories.length + (galItems.length >= 3))}</span><div><h2>شركاؤنا</h2><p>${plural(logoItems.length, 'جهة واحدة', 'جهتان', 'جهات', 'جهة')} من القطاعات الحكومية والخاصة وغير الربحية</p></div>
         ${logoSecs.length > 1 ? `<div class="logo-tabs" role="tablist"><button type="button" class="on" data-lsec="">الكل</button>${logoSecs.map((x) => `<button type="button" data-lsec="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}</header>
-      <div class="logo-grid">${logoItems.map(({ pr, p }) => `<a class="logo-cell" href="#/partnerships/${p.id}" data-sec="${esc(pr.sector || '')}" title="${esc(pr.name)}">${pr.logoFileId ? `<div class="lg"><img data-file="${esc(pr.logoFileId)}" alt="${esc(pr.name)}"></div>` : `<span class="wm">${esc(pr.name)}</span>`}<span class="sec">${esc(pr.sector || '')}</span>${demoTag(pr)}</a>`).join('')}</div></section>` : ''}
+      ${logoGridHTML(logoItems)}</section>` : ''}
 
     <section class="bo-close bc2 bo-rv">
       <div class="bc-bg" aria-hidden="true"><svg width="100%" height="100%"><defs><pattern id="bcStar" width="120" height="120" patternUnits="userSpaceOnUse"><g fill="none" stroke-width="1"><rect x="30" y="30" width="60" height="60"/><rect x="30" y="30" width="60" height="60" transform="rotate(45 60 60)"/><circle cx="60" cy="60" r="10"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#bcStar)"/></svg>

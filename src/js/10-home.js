@@ -195,19 +195,26 @@ function openStory(id) {
   hydrateFiles(m.el);
 }
 
-function homeLogos() {
-  const pub = publicPartnerships();
+/* كل الجهات الشريكة (لها شراكة غير ملغاة وليست مسودة)، ذوات الشعار أولًا */
+const LOGO_FIRST = 21;
+function partnerLogoItems() {
   const seen = new Map();
-  pub.forEach((p) => { const pr = partnerById(p.partnerId); if (pr && !seen.has(pr.id)) seen.set(pr.id, { pr, p }); });
-  const items = [...seen.values()].sort((a, b) => !!b.pr.logoFileId - !!a.pr.logoFileId);
+  livePs(visiblePartnerships({ includeDrafts: false })).forEach((p) => { const pr = partnerById(p.partnerId); if (pr && !pr.target && !seen.has(pr.id)) seen.set(pr.id, { pr, p }); });
+  return [...seen.values()].sort((a, b) => !!b.pr.logoFileId - !!a.pr.logoFileId);
+}
+function logoGridHTML(items) {
+  const href = ({ pr, p }) => (can('view.partners') ? '#/partners/' + pr.id : '#/partnerships/' + p.id);
+  return `<div class="logo-grid ${items.length > LOGO_FIRST ? 'clip' : ''}">${items.map((it, k) => { const { pr } = it; return `<a class="logo-cell ${k >= LOGO_FIRST ? 'more' : ''}" href="${href(it)}" data-sec="${esc(pr.sector || '')}" title="${esc(pr.name)}">${pr.logoFileId ? `<div class="lg"><img data-file="${esc(pr.logoFileId)}" alt="${esc(pr.name)}"></div>` : `<span class="wm">${esc(pr.name)}</span>`}<span class="sec">${esc(pr.sector || '')}</span>${demoTag(pr)}</a>`; }).join('')}</div>
+    ${items.length > LOGO_FIRST ? `<div class="logo-more"><button type="button" class="btn" data-logomore data-n="${items.length}">${icon('plus')} عرض كل الشركاء (${nf(items.length)})</button></div>` : ''}`;
+}
+function homeLogos() {
+  const items = partnerLogoItems();
   if (!items.length) return '';
   const secs = L('sectors').filter((s) => items.some((i) => i.pr.sector === s));
   return `<section class="hsec" aria-label="الشركاء">
     <div class="hsec-h"><div><h2>شركاؤنا</h2><p>${plural(items.length, 'جهة واحدة', 'جهتان', 'جهات', 'جهة')} من القطاعات الحكومية والخاصة وغير الربحية.</p></div>
       ${secs.length > 1 ? `<div class="logo-tabs" role="tablist"><button class="on" data-lsec="">الكل</button>${secs.map((s) => `<button data-lsec="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}</div>
-    <div class="logo-grid">${items.map(({ pr, p }) => `<a class="logo-cell" href="#/partnerships/${p.id}" data-sec="${esc(pr.sector || '')}" title="${esc(pr.name)}">
-      ${pr.logoFileId ? `<div class="lg"><img data-file="${esc(pr.logoFileId)}" alt="${esc(pr.name)}"></div><span class="sec">${esc(pr.sector || '')}</span>` : `<span class="wm">${esc(pr.name)}</span><span class="sec">${esc(pr.sector || '')}</span>`}
-      ${demoTag(pr)}</a>`).join('')}</div></section>`;
+    ${logoGridHTML(items)}</section>`;
 }
 
 function newsItems() {
@@ -261,8 +268,11 @@ function bindHome(el) {
     if (ls) {
       $$('[data-lsec]', el).forEach((b) => b.classList.toggle('on', b === ls));
       $$('.logo-cell', el).forEach((c) => { c.style.display = !ls.dataset.lsec || c.dataset.sec === ls.dataset.lsec ? '' : 'none'; });
+      $$('.logo-grid', el).forEach((g) => g.classList.toggle('sel', !!ls.dataset.lsec));
       return;
     }
+    const lm = e.target.closest('[data-logomore]');
+    if (lm) { const g = lm.closest('section').querySelector('.logo-grid'), open = g.classList.toggle('all'); lm.innerHTML = open ? `${icon('x')} عرض أقل` : `${icon('plus')} عرض كل الشركاء (${nf(+lm.dataset.n)})`; if (!open) g.scrollIntoView({ block: 'nearest' }); return; }
     if (e.target.closest('[data-present]')) togglePresent();
   });
 }
