@@ -19593,10 +19593,11 @@ function partnershipPhotos(p) {
 function fieldPhotos() {
   const out = [], seen = new Set();
   for (const p of publicPartnerships()) {
-    (p.attachments || []).filter((a) => isImg(a) && a.category === 'صور الشراكة').forEach((a) => { if (!seen.has(a.fileId)) { seen.add(a.fileId); out.push({ fileId: a.fileId, caption: partnerName(p), sub: a.name, href: '#/partnerships/' + p.id, demo: p.demo }); } });
+    (p.attachments || []).filter((a) => isImg(a) && a.category === 'صور الشراكة').forEach((a) => { if (!seen.has(a.fileId)) { seen.add(a.fileId); out.push({ at: a.addedAt || p.updatedAt || p.createdAt || '', fileId: a.fileId, caption: partnerName(p), sub: a.name, href: '#/partnerships/' + p.id, demo: p.demo }); } });
   }
-  for (const s of publicStories()) (s.gallery || []).forEach((g) => { if (seen.has(g)) return; seen.add(g); const pr = storyPartner(s); out.push({ fileId: g, caption: s.title, sub: pr ? pr.name : '', demo: s.demo }); });
-  return out;
+  for (const s of publicStories()) (s.gallery || []).forEach((g) => { if (seen.has(g)) return; seen.add(g); const pr = storyPartner(s); out.push({ fileId: g, caption: s.title, sub: pr ? pr.name : '', demo: s.demo, at: s.date || s.updatedAt || '' }); });
+  /* الأحدث رفعًا أولًا (تاريخ إضافة الصورة، وإلا تاريخ تحديث الشراكة)، والصور التوضيحية في آخر القائمة */
+  return out.map((x, i) => ({ x, i })).sort((a, b) => (a.x.fileId.startsWith('lib:') - b.x.fileId.startsWith('lib:')) || String(b.x.at || '').localeCompare(String(a.x.at || '')) || a.i - b.i).map((o) => o.x);
 }
 
 function pickLibImage(current) {
