@@ -60,6 +60,11 @@ async def main():
         for h, sel in [('#/tasks', '#main'), ('#/settings/audit', '#main'), ('#/forms', '.fl-grid')]:
             await G.evaluate(f"location.hash='{h}'"); await G.wait_for_timeout(1000)
             ok(f'{h} opens read-only', await G.evaluate(f"location.hash==='{h}' && !!document.querySelector('{sel}') && !/لا تملك صلاحية/.test(document.querySelector('#main').innerText)"))
+        await G.evaluate("location.hash='#/'"); await G.wait_for_timeout(800)
+        ok('live screen icon in the top bar', await G.evaluate("!!document.querySelector('.live-top')"))
+        await G.click('.live-top'); await G.wait_for_timeout(2500)
+        ok('live screen opens on the share link with data', await G.evaluate("!!document.getElementById('liveScreen') && document.querySelectorAll('#lxNav [data-lx]').length>=5"))
+        await G.evaluate("document.querySelector('[data-lxx]').click()"); await G.wait_for_timeout(800)
         ok('tasks list shows open transactions with who holds them', await G.evaluate("wfTasks().length > 0 && wfTasks().every(t=>/لدى/.test(t.sub))"))
         await G.evaluate("location.hash='#/settings/audit'"); await G.wait_for_timeout(1000)
         ok('change log is the only settings tab', await G.evaluate("[...document.querySelectorAll('.set-nav a')].filter(a=>a.getAttribute('href').startsWith('#/settings')).map(a=>a.getAttribute('href')).join()==='#/settings/audit'"))

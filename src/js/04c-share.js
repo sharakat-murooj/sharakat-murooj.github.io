@@ -19,6 +19,7 @@ const SHARE_SECTIONS = [
   { k: 'calendar', l: 'تقويم الشراكات', m: ['calendar'], on: false },
   { k: 'media', l: 'مركز الصور', m: ['media'], on: false },
   { k: 'process', l: 'مسار الشراكة', m: ['process'], on: false },
+  { k: 'live', l: 'شاشة العرض المباشر', m: ['live'], on: true },
 ];
 const SHARE_EXTRAS = [{ k: 'contacts', l: 'إظهار بيانات التواصل (ضابط الاتصال والبريد والجوال)', on: false }];
 const SHARE_DUR = [['1', 'يوم'], ['3', '3 أيام'], ['7', 'أسبوع'], ['30', 'شهر'], ['date', 'حتى تاريخ']];
