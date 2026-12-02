@@ -9642,6 +9642,8 @@ html.theme-vt::view-transition-old(root),html.theme-vt::view-transition-new(root
 .he-on .he-bar.in-tools{position:static!important}
 .he-on .he-bar [data-he="edit"]{display:none}
 .he-on .he-bar .he-done{display:inline-grid;width:36px;height:36px;box-shadow:0 0 0 4px color-mix(in srgb,var(--petrol) 18%,transparent)}
+
+.sh-acts{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -19136,6 +19138,26 @@ function setShareTab(b) {
       } catch (err) { st.err = { forbidden: 'إنشاء روابط الاطلاع متاح لإدارة الشراكات ومدير النظام.', bad_expiry: 'مدة الرابط غير صحيحة (أقصى 90 يومًا).' }[err.code] || 'تعذّر إنشاء الرابط.'; }
       await load(); return;
     }
+    const xt = e.target.closest('[data-shext]');
+    if (xt) {
+      const max = new Date(Date.now() + 90 * 864e5), cur = new Date(xt.dataset.exp), base = cur > new Date() ? cur : new Date();
+      const opts = [[7, 'أسبوع'], [30, 'شهر'], [90, '3 أشهر']].map(([d, l]) => { const t = new Date(Math.min(base.getTime() + d * 864e5, max.getTime())); return [t, l]; });
+      const m = Modal.open({ title: 'تمديد رابط الاطلاع', size: 'sm', body: `<p class="small muted" style="margin-bottom:12px">ينتهي حاليًا ${esc(fmtDT(xt.dataset.exp))}. يبقى الرابط نفسه يعمل دون إرسال جديد، وأقصى مدة 90 يومًا من اليوم.</p>
+        <div class="sh-chips">${opts.map(([t, l], i) => `<button type="button" class="ff-chip" data-extto="${t.toISOString()}">${l}<small style="display:block;font-size:11px;opacity:.75">حتى ${esc(fmtDate(isoDate(t)))}</small></button>`).join('')}</div>
+        <div class="field" style="margin-top:12px"><label>أو حتى تاريخ</label><input class="in" type="date" id="extDate" min="${isoDate(new Date(Date.now() + 864e5))}" max="${isoDate(max)}"></div>`,
+        foot: `<button class="btn" data-mclose>إلغاء</button><button class="btn primary" data-extgo disabled>تمديد</button>` });
+      let pick = null; const go = $('[data-extgo]', m.el);
+      m.el.addEventListener('click', async (ev) => {
+        const c = ev.target.closest('[data-extto]'); if (c) { pick = c.dataset.extto; $$('[data-extto]', m.el).forEach((b) => b.classList.toggle('on', b === c)); $('#extDate', m.el).value = ''; go.disabled = false; return; }
+        if (ev.target.closest('[data-extgo]') && pick) {
+          go.disabled = true;
+          try { await Cloud.rpc('shk_share_extend', { p_token: Cloud.token(), p_id: xt.dataset.shext, p_expires_at: pick }); await Repo.log('share.extend', 'share', xt.dataset.shext, 'رابط اطلاع', `مُدّد حتى ${fmtDT(pick)}`); toast(`مُدّد الرابط حتى ${fmtDT(pick)}`); m.close(); await load(); }
+          catch (err) { go.disabled = false; toast(err.status === 404 ? 'التمديد يحتاج تحديث الخادم (share_extend.sql)' : err.code === 'bad_expiry' ? 'أقصى مدة 90 يومًا من اليوم' : 'تعذّر التمديد', 'err'); }
+        }
+      });
+      $('#extDate', m.el).addEventListener('change', (ev) => { const v = ev.target.value; if (!v) return; pick = new Date(v + 'T23:59:59').toISOString(); $$('[data-extto]', m.el).forEach((b) => b.classList.remove('on')); go.disabled = false; });
+      return;
+    }
     const dl = e.target.closest('[data-shdel]'), da = e.target.closest('[data-shdelall]');
     if ((dl || da) && await confirmDlg(dl ? 'حذف هذا الرابط من القائمة نهائيًا؟' : 'حذف كل الروابط المنتهية والموقوفة من القائمة نهائيًا؟', { ok: 'حذف', danger: true })) {
       try {
@@ -19162,7 +19184,7 @@ function shareListHTML(list) {
       <td><div class="sh-tags">${(x.sections || []).map((k) => `<em>${esc(lab(k).split(' ')[0] === 'إظهار' ? 'بيانات التواصل' : lab(k))}</em>`).join('')}</div></td>
       <td class="small">${esc(fmtDT(x.expires))}</td><td class="small">${x.opens ? `${nf(x.opens)} مرة${x.last ? `<small class="muted xs" style="display:block">آخرها ${esc(fmtDT(x.last))}</small>` : ''}` : '—'}</td>
       <td>${x.revoked ? '<span class="chip">موقوف</span>' : live ? '<span class="chip ok">سارٍ</span>' : '<span class="chip">منتهٍ</span>'}</td>
-      <td>${live ? `<button type="button" class="btn sm ghost" data-shrevoke="${esc(x.id)}">${icon('x')} إيقاف</button>` : `<button type="button" class="btn sm ghost danger" data-shdel="${esc(x.id)}">${icon('trash')} حذف</button>`}</td></tr>`;
+      <td><div class="sh-acts">${!x.revoked ? `<button type="button" class="btn sm ghost" data-shext="${esc(x.id)}" data-exp="${esc(x.expires)}">${icon('history')} تمديد</button>` : ''}${live ? `<button type="button" class="btn sm ghost" data-shrevoke="${esc(x.id)}">${icon('x')} إيقاف</button>` : `<button type="button" class="btn sm ghost danger" data-shdel="${esc(x.id)}">${icon('trash')} حذف</button>`}</div></td></tr>`;
   }).join('')}</tbody></table></div>
     <div class="sh-foot"><p class="xs muted">لا يُحفظ الرابط نفسه على الخادم؛ لإرساله مرة أخرى أنشئ رابطًا جديدًا. لحذف رابط سارٍ أوقفه أولًا.</p>${list.some((x) => x.revoked || new Date(x.expires) <= new Date()) ? `<button type="button" class="btn sm ghost danger" data-shdelall>${icon('trash')} حذف كل الروابط المنتهية والموقوفة</button>` : ''}</div>`;
 }

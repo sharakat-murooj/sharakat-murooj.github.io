@@ -5956,3 +5956,5 @@ html.theme-vt::view-transition-old(root),html.theme-vt::view-transition-new(root
 .he-on .he-bar.in-tools{position:static!important}
 .he-on .he-bar [data-he="edit"]{display:none}
 .he-on .he-bar .he-done{display:inline-grid;width:36px;height:36px;box-shadow:0 0 0 4px color-mix(in srgb,var(--petrol) 18%,transparent)}
+
+.sh-acts{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}

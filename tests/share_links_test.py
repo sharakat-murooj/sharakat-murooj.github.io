@@ -39,6 +39,13 @@ async def main():
         tok = link.split('?view=')[1]
         ok('the raw link is not stored on the server', not sql("select 1 from shk_shares where token_hash = %s", tok))
         ok('links list shows it as active', await A.evaluate("document.querySelectorAll('.sh-tbl tbody tr').length===1 && document.querySelector('.sh-tbl .chip.ok')!==null"))
+
+        # تمديد الرابط من القائمة
+        old = sql("select expires_at from shk_shares")[0][0]
+        await A.click('[data-shext]'); await A.wait_for_timeout(400)
+        await A.click('[data-extto]:nth-child(2)'); await A.click('[data-extgo]'); await A.wait_for_timeout(1500)
+        new = sql("select expires_at from shk_shares")[0][0]
+        ok('link extended by a month from the list', (new - old).days >= 29, (old, new))
         # ===== الضيف يفتح الرابط بلا كلمة مرور =====
         ctxG, G = await device()
         await G.goto(URL); await G.evaluate(CFG.replace("localStorage.setItem('shk_auth_force','1');", "localStorage.setItem('shk_auth_force','1');"))
