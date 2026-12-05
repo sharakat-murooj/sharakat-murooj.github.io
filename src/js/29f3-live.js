@@ -18,6 +18,12 @@ const LIVE_CH = [
   { k: 'logos', t: 'شركاء يثقون بنا', n: 'الشركاء', s: 16 },
   { k: 'attn', t: 'يتطلب اهتمامكم', n: 'للاهتمام', s: 18 },
   { k: 'impact', t: 'الأثر الميداني', n: 'الأثر', s: 16 },
+  { k: 'value', t: 'القيمة المشتركة', n: 'القيمة', s: 16 },
+  { k: 'momentum', t: 'زخم التوقيع', n: 'الزخم', s: 16 },
+  { k: 'honor', t: 'لوحة الشرف', n: 'الأعلى تقييمًا', s: 16 },
+  { k: 'golden', t: 'الشراكات الذهبية', n: 'الذهبية', s: 18 },
+  { k: 'depts', t: 'الإدارات المشاركة', n: 'الإدارات', s: 14 },
+  { k: 'agenda', t: 'الأسابيع القادمة', n: 'القادم', s: 16 },
 ];
 const liveCfg = () => { try { return JSON.parse(localStorage.getItem('shk_live_cfg') || '{}'); } catch (_) { return {}; } };
 const liveCfgSave = (c) => { try { localStorage.setItem('shk_live_cfg', JSON.stringify(c)); } catch (_) { /* */ } };
@@ -51,7 +57,18 @@ function liveData() {
   stories.forEach((a) => { if (a.coverFileId && !seenPh.has(a.coverFileId)) { seenPh.add(a.coverFileId); photos.push({ fileId: a.coverFileId, a }); } });
   const allPr = [...new Set(L_.map((p) => p.partnerId))].map(partnerById).filter(Boolean); const logos = allPr.filter((pr) => pr.logoFileId); const partnersAll = [...logos, ...allPr.filter((pr) => !pr.logoFileId)];
   const regionsN = KSA_REGIONS.filter(([r]) => regions[r]).length;
-  return { photos, logos, partnersAll, regionsN, L: L_, c, signed, thisYear: byYear(y), lastYear: byYear(y - 1), y, S, regions, sectors, awaitMin, preparing, expiring, stories, outputs, years, cum, signedAll, phase, propsIn };
+  /* فصول إضافية */
+  const sgn = L_.filter((p) => p.stage === 'signed');
+  const fin = sgn.reduce((o, p) => { const P = pProfile(p); o.partner += +P.fin.partnerSar || 0; o.muroj += +P.fin.murojSar || 0; o.inkind += +P.fin.inkindSar || 0; if (P.total) o.top.push({ p, v: P.total }); return o; }, { partner: 0, muroj: 0, inkind: 0, top: [] });
+  fin.top.sort((a, b) => b.v - a.v); fin.total = fin.partner + fin.muroj + fin.inkind;
+  const months = []; for (let k = 11; k >= 0; k--) { const d = new Date(today().getFullYear(), today().getMonth() - k, 1); const key = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; months.push({ key, d, ps: signed.filter((p) => String(signedOn(p)).slice(0, 7) === key) }); }
+  const rated = L_.map((p) => ({ p, s: (pProfile(p).ev || {}).score })).filter((x) => x.s != null).sort((a, b) => b.s - a.s);
+  const golden = typeof goldenList === 'function' ? goldenList().filter((p) => L_.includes(p)) : [];
+  const deptMap = {}; L_.forEach((p) => (p.departments || []).forEach((d) => { (deptMap[d] = deptMap[d] || []).push(p); }));
+  const depts = Object.entries(deptMap).sort((a, b) => b[1].length - a[1].length);
+  const ag0 = isoDate(today()), ag1 = isoDate(addDays(today(), 35));
+  const agenda = (typeof calEvents === 'function' ? calEvents() : []).filter((e) => e.date >= ag0 && e.date <= ag1 && ['meet', 'sign', 'end', 'renew', 'act'].includes(e.type)).slice(0, 8);
+  return { fin, months, rated, golden, depts, agenda, photos, logos, partnersAll, regionsN, L: L_, c, signed, thisYear: byYear(y), lastYear: byYear(y - 1), y, S, regions, sectors, awaitMin, preparing, expiring, stories, outputs, years, cum, signedAll, phase, propsIn };
 }
 /* — رسوم الشاشة (SVG خفيفة تتحرك عند ظهور الفصل) — */
 const LX_SEC = { 'حكومي': '#3FA27F', 'شبه حكومي': '#7CC7AA', 'خاص': '#D9B25F', 'غير ربحي': '#6FA8D6', 'تعليمي': '#B792D6' };
@@ -139,6 +156,51 @@ function liveChapterHTML(k, X, n, total) {
       <div class="lx-stw"><div class="lx-radw">${lxRadial(S.goals.map((g) => ({ k: g.k, n: g.ps.length, c: (typeof SG_COL !== 'undefined' && SG_COL[g.k]) || '#B08A3E' })))}<div class="lx-radc"><b>${pct}%</b><span>مرتبطة استراتيجيًا</span></div></div>
       <div class="lx-goals">${S.goals.map((g, i) => { const on = g.inits.filter((x) => x.ps.length).length; return `<div class="lx-g" style="--c:${(typeof SG_COL !== 'undefined' && SG_COL[g.k]) || '#B08A3E'};--i:${i}"><span class="lx-gk">${esc(g.k)}</span><div class="lx-gt"><b>${esc(String(g.t).replace(/^[A-Z]+\d?\s*[:：]\s*/, ''))}</b><i><em style="width:${Math.round(g.ps.length / max * 100)}%"></em></i></div><div class="lx-gv"><b>${g.ps.length}</b><small>شراكة · ${on}/${g.inits.length} مبادرات</small></div></div>`; }).join('')}</div></div>`;
   }
+  if (k === 'value') {
+    const F = X.fin, tot = F.total || 1, lev = F.muroj ? (F.partner + F.inkind) / F.muroj : 0;
+    const seg = [[F.partner, 'إسهام الشركاء النقدي', '#3FA27F'], [F.inkind, 'إسهام عيني', '#7CC7AA'], [F.muroj, 'إسهام المؤسسة', '#D9B25F']].filter((x) => x[0]);
+    return `${lxHead(n, total, 'القيمة المشتركة', `قيمة الشراكات الموقّعة من إسهام المؤسسة وشركائها`)}
+      <div class="lx-val">
+        <div class="lx-val-l"><small>إجمالي القيمة</small><b class="lx-big">${esc(sarShort(F.total))} <i>⃁</i></b>
+          ${lev ? `<p class="lx-lev">مقابل كل <b>1 ⃁</b> تُسهم به المؤسسة، يُسهم الشركاء بنحو <b>${lev.toFixed(1)} ⃁</b></p>` : ''}
+          <div class="lx-stack">${seg.map(([v, , c], i) => `<i style="width:${(v / tot * 100).toFixed(1)}%;background:${c};--i:${i}"></i>`).join('')}</div>
+          <ul class="lx-leg">${seg.map(([v, l, c]) => `<li><i style="background:${c}"></i><span>${l}</span><b>${esc(sarShort(v))} ⃁</b><em>${Math.round(v / tot * 100)}%</em></li>`).join('')}</ul></div>
+        <ol class="lx-val-r">${F.top.slice(0, 5).map(({ p, v }, i) => `<li style="--i:${i}">${plateHTML(partnerById(p.partnerId), 56)}<div><b>${esc(partnerName(p))}</b><i><em style="width:${(v / F.top[0].v * 100).toFixed(0)}%"></em></i></div><strong>${esc(sarShort(v))} ⃁</strong></li>`).join('')}</ol>
+      </div>`;
+  }
+  if (k === 'momentum') {
+    const M = X.months, mx = Math.max(1, ...M.map((m) => m.ps.length)), sum = M.reduce((t, m) => t + m.ps.length, 0);
+    const last = X.signed.slice(0, 4);
+    return `${lxHead(n, total, 'زخم التوقيع', `${plural(sum, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة')} وُقّعت خلال آخر 12 شهرًا`)}
+      <div class="lx-mom">
+        <div class="lx-mbars">${M.map((m, i) => `<div class="lx-mb ${i === M.length - 1 ? 'now' : ''}" style="--i:${i}"><b>${m.ps.length || ''}</b><i style="height:${Math.max(3, m.ps.length / mx * 100)}%"></i><span>${esc(m.d.toLocaleDateString('ar-SA-u-nu-latn', { month: 'short' }))}</span></div>`).join('')}</div>
+        <div class="lx-mlast"><h4>آخر التوقيعات</h4>${last.map((p, i) => `<div class="lx-ml" style="--i:${i}">${plateHTML(partnerById(p.partnerId), 56)}<div><b>${esc(partnerName(p))}</b><small>${esc(p.classification || 'شراكة')} · ${fmtDate(signedOn(p))}م</small></div></div>`).join('')}</div>
+      </div>`;
+  }
+  if (k === 'honor') {
+    const R0 = X.rated, avg = Math.round(R0.reduce((t, x) => t + x.s, 0) / R0.length);
+    return `${lxHead(n, total, 'لوحة الشرف', `${plural(R0.length, 'شراكة مقيّمة', 'شراكتان مقيّمتان', 'شراكات مقيّمة', 'شراكة مقيّمة')} · متوسط التقييم ${avg} من 100`)}
+      <div class="lx-hon">
+        <div class="lx-hon-avg">${lxRing(avg, 220, 18, '#D9B25F')}<div class="lx-radc"><b>${avg}</b><span>${esc(evalGrade(avg))}</span></div></div>
+        <ol class="lx-hon-l">${R0.slice(0, 5).map(({ p, s: sc }, i) => `<li style="--i:${i}"><em>${i + 1}</em>${plateHTML(partnerById(p.partnerId), 56)}<div><b>${esc(partnerName(p))}</b><small>${esc(evalGrade(sc))}</small></div><strong>${sc}<i>/100</i></strong></li>`).join('')}</ol>
+      </div>`;
+  }
+  if (k === 'golden') {
+    const G = X.golden.slice(0, 4);
+    return `${lxHead(n, total, 'الشراكات الذهبية', 'شراكات اختارتها الإدارة لتميّز أثرها')}
+      <div class="lx-gold n${G.length}">${G.map((p, i) => { const ph = partnershipPhotos(p)[0]; return `<article style="--i:${i}"><div class="lx-gm">${ph ? `<img data-file="${esc(ph.fileId)}" alt="">` : coverHTML(p.id, null, { W: 700, H: 460 })}</div><span class="lx-gstar">★</span><div class="lx-gb">${plateHTML(partnerById(p.partnerId), 56)}<div><b>${esc(partnerName(p))}</b><small>${esc((p.golden && p.golden.why) || p.classification || '')}</small></div></div></article>`; }).join('')}</div>`;
+  }
+  if (k === 'depts') {
+    const D0 = X.depts.slice(0, 8), mx = D0[0] ? D0[0][1].length : 1;
+    return `${lxHead(n, total, 'الإدارات المشاركة', `${plural(X.depts.length, 'إدارة واحدة', 'إدارتان', 'إدارات', 'إدارة')} تشارك في تنفيذ الشراكات`)}
+      <div class="lx-dep">${D0.map(([d, ps], i) => `<div class="lx-dr" style="--i:${i}"><span>${esc(d)}</span><i><em style="width:${(ps.length / mx * 100).toFixed(0)}%"></em></i><b>${ps.length}</b></div>`).join('')}</div>`;
+  }
+  if (k === 'agenda') {
+    const TY = { meet: ['اجتماع', '#6FA8D6'], sign: ['بدء سريان', '#3FA27F'], end: ['انتهاء', '#E5806B'], renew: ['تقييم تجديد', '#D9B25F'], act: ['خطة تفعيل', '#B792D6'] };
+    return `${lxHead(n, total, 'الأسابيع القادمة', `${plural(X.agenda.length, 'موعد واحد', 'موعدان', 'مواعيد', 'موعدًا')} خلال الخمسة أسابيع القادمة`)}
+      <ol class="lx-ag">${X.agenda.map((e, i) => { const d = parseDate(e.date), [tl, tc] = TY[e.type] || ['موعد', '#9DB8AC']; const left = Math.round((d - today()) / 864e5);
+        return `<li style="--i:${i};--c:${tc}"><div class="lx-agd"><b>${d.getDate()}</b><span>${esc(d.toLocaleDateString('ar-SA-u-nu-latn', { month: 'short' }))}</span></div><div class="lx-agt"><em>${tl}${e.time ? ' · ' + esc(e.time) : ''}</em><b>${esc(e.t)}</b></div><small>${left <= 0 ? 'اليوم' : left === 1 ? 'غدًا' : `بعد ${plural(left, 'يوم', 'يومين', 'أيام', 'يومًا')}`}</small></li>`; }).join('')}</ol>`;
+  }
   if (k === 'pipe') {
     const st = [{ t: 'مقترحات قيد الدراسة', ps: [], props: X.propsIn }, ...WF_PHASES.map((ph) => ({ t: ph.t, ps: X.phase[ph.id] || [] }))];
     const max = Math.max(1, ...st.map((x) => x.ps.length + (x.props ? x.props.length : 0))), tot = st.reduce((t, x) => t + x.ps.length + (x.props ? x.props.length : 0), 0);
@@ -207,7 +269,7 @@ function renderLive(el) {
   document.body.appendChild(box); document.documentElement.classList.add('live-on');
   let cfg = liveCfg(), chs = [], i = 0, T = null, spT = null, idle = null;
   const sec = () => Math.max(8, +(cfg.sec || 0) || 0);
-  const pick = (X) => LIVE_CH.filter((c) => !(cfg.off || []).includes(c.k)).filter((c) => (c.k === 'impact' ? X.stories.length : c.k === 'wall' ? X.photos.length >= 4 : c.k === 'logos' ? X.logos.length >= 6 : c.k === 'spot' ? X.signed.length : c.k === 'strategy' ? !!X.S : c.k === 'pipe' ? (X.propsIn.length + Object.values(X.phase).reduce((t, a) => t + a.length, 0)) > 0 : true));
+  const pick = (X) => LIVE_CH.filter((c) => !(cfg.off || []).includes(c.k)).filter((c) => (c.k === 'impact' ? X.stories.length : c.k === 'value' ? X.fin.total > 0 : c.k === 'momentum' ? X.months.some((m) => m.ps.length) : c.k === 'honor' ? X.rated.length > 0 : c.k === 'golden' ? X.golden.length > 0 : c.k === 'depts' ? X.depts.length > 1 : c.k === 'agenda' ? X.agenda.length > 0 : c.k === 'wall' ? X.photos.length >= 4 : c.k === 'logos' ? X.logos.length >= 6 : c.k === 'spot' ? X.signed.length : c.k === 'strategy' ? !!X.S : c.k === 'pipe' ? (X.propsIn.length + Object.values(X.phase).reduce((t, a) => t + a.length, 0)) > 0 : true));
   box.innerHTML = `<div class="lx-bg" aria-hidden="true"></div><div class="lx-bgph" id="lxBgph" aria-hidden="true"></div>
     <header class="lx-top">${logo ? `<img src="${logo}" alt="">` : ''}<div class="lx-tt"><b>${esc(D.settings.org.name)}</b><span>منظومة الشراكات · ${esc(D.settings.org.dept || 'إدارة الشراكات')}</span></div>
       <div class="lx-clock"><b id="lxTime"></b><span id="lxHijri"></span><small id="lxGreg"></small></div></header>
