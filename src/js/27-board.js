@@ -97,7 +97,7 @@ function renderHomeBoard(el) {
   const c = liveCounts();
   const list = visiblePartnerships().filter((p) => !p.isDraft);
   const signed = list.filter((p) => p.stage === 'signed');
-  const secs = [...new Set(signed.map(pSector).filter(Boolean))];
+  const secs = [...realSectors(list)]; /* قطاعات كل الجهات الشريكة المحسوبة في «جهة شريكة» — لا الموقّعة وحدها */
   const depts = new Set(signed.flatMap((p) => p.departments || []));
   const outputs = signed.reduce((t, p) => t + richItems(p.outputs).length, 0);
   const props = visibleProposals().filter((x) => x.status !== 'draft');
@@ -456,7 +456,7 @@ function boChEval(X) {
   const types = by((p) => p.ptype, L('partnerTypes'));
   const doms = by((p) => (partnerById(p.partnerId) || {}).domain, L('domains')).sort((a, b) => (a.k === 'غير محدد') - (b.k === 'غير محدد') || b.n - a.n);
   const orig = by((p) => p.origin, L('originTypes'));
-  const F = nd.map((p) => p.finance || {});
+  const F = live.map((p) => p.finance || {}); /* الموقّعة فقط */
   const sum = (k) => F.reduce((t, f) => t + (+f[k] || 0), 0);
   const fin = { partner: sum('partnerSar'), muroj: sum('murojSar'), inkind: sum('inkindSar'), spent: sum('spentSar') };
   fin.total = fin.partner + fin.muroj + fin.inkind;
@@ -492,7 +492,7 @@ function boChEval(X) {
       <div><span>مساهمات المؤسسة</span><b class="cu" data-v="${fin.muroj}">${nf(fin.muroj)}</b><small>⃁</small></div>
       <div><span>القيمة العينية والمعرفية</span><b class="cu" data-v="${fin.inkind}">${nf(fin.inkind)}</b><small>⃁</small></div>
       <div class="tot"><span>القيمة الإجمالية للمحفظة</span><b class="cu" data-v="${fin.total}">${nf(fin.total)}</b><small>⃁</small></div>
-      <div class="sp"><span>نسبة الصرف من الالتزامات المالية</span><div class="bo-meter"><i style="width:${fin.partner + fin.muroj ? Math.min(100, Math.round(fin.spent / (fin.partner + fin.muroj) * 100)) : 0}%"></i></div><small>${nf(fin.spent)} ⃁ مصروف${late.length ? ` · <em>${late.length} ${late.length === 1 ? 'شراكة متأخرة' : 'شراكات متأخرة'} ماليًا</em>` : ''}</small></div>
+      <div class="sp"><span>نسبة الصرف من الالتزامات المالية</span><div class="bo-meter"><i style="width:${fin.partner + fin.muroj ? Math.min(100, Math.round(fin.spent / (fin.partner + fin.muroj) * 100)) : 0}%"></i></div><small>${nf(fin.spent)} ⃁ مصروف${late.length ? ` · <em>${plural(late.length, 'شراكة متأخرة واحدة', 'شراكتان متأخرتان', 'شراكات متأخرة', 'شراكة متأخرة')} ماليًا</em>` : ''}</small></div>
     </div>
     ${recs.length ? `<div class="tbl-wrap"><table class="tbl bo-rt bo-evt"><thead><tr><th>الشراكة</th><th>التصنيف</th><th>المجال</th><th>آخر تقييم</th><th>التوصية</th><th>القيمة الإجمالية</th></tr></thead><tbody>
       ${recs.map(({ p, e }) => { const P = pProfile(p); return `<tr data-href="#/partnerships/${p.id}"><td><b>${esc(partnerName(p))}</b> ${demoTag(p)}<small>${esc(e.data.period || '')}</small></td><td>${esc(P.ptype || '—')}</td><td>${esc(P.domain || '—')}</td><td><span class="bo-evs ${evalTone(e.score)}"><b>${e.score}%</b>${evalGrade(e.score)}</span></td><td>${esc(e.data.rec || '—')}</td><td><span class="num">${P.total ? sar(P.total) : '—'}</span></td></tr>`; }).join('')}</tbody></table></div>` : ''}

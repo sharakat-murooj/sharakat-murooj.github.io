@@ -152,7 +152,7 @@ function galWall(list) {
 function galReels(list) {
   const by = new Map(); list.forEach((x, i) => { const k = x.p ? x.p.id : '_'; if (!by.has(k)) by.set(k, []); by.get(k).push([x, i]); });
   return `<section class="gal-reels">${[...by.entries()].map(([k, arr]) => { const p = arr[0][0].p; return `<div class="gal-reel">
-    <header>${p ? `<i>${logoOrMono(partnerById(p.partnerId), partnerName(p))}</i><div><b>${esc(partnerName(p))}</b><small>${[p.classification, pSector(p)].filter(Boolean).map(esc).join(' · ')} · ${arr.length} ${arr.length === 1 ? 'صورة' : 'صور'}</small></div><a class="linkbtn" href="#/partnerships/${p.id}">الشراكة ${icon('arrowL')}</a>` : '<div><b>صور أخرى</b></div>'}</header>
+    <header>${p ? `<i>${logoOrMono(partnerById(p.partnerId), partnerName(p))}</i><div><b>${esc(partnerName(p))}</b><small>${[p.classification, pSector(p)].filter(Boolean).map(esc).join(' · ')} · ${plural(arr.length, 'صورة واحدة', 'صورتان', 'صور', 'صورة')}</small></div><a class="linkbtn" href="#/partnerships/${p.id}">الشراكة ${icon('arrowL')}</a>` : '<div><b>صور أخرى</b></div>'}</header>
     <div class="gal-strip">${arr.map(([x, i]) => `<a href="#" class="gal-r" data-gi="${i}">${scImg(x.id, '', true)}</a>`).join('')}</div></div>`; }).join('')}</section>`;
 }
 function galReveal(el) {

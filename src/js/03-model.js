@@ -185,7 +185,16 @@ function visibleProposals() {
 }
 /* — مقاييس موحدة تستخدمها كل التقارير — */
 const livePs = (L_) => (L_ || visiblePartnerships({ includeDrafts: false })).filter((p) => !p.isDraft && p.stage !== 'cancel');
-const partnerCountOf = (L_) => new Set(livePs(L_).map((p) => p.partnerId).filter(Boolean)).size;
+/* «جهة شريكة»: جهة لها شراكة، وعند عرض كل الشراكات (دون تصفية) تُعد أيضًا الجهة المسجّلة حديثًا بلا شراكة بعد (غير المستهدفة) —
+   تعريف واحد للرئيسية ولوحة الأداء والتقارير والعرض المباشر */
+function partnerCountOf(L_) {
+  const mine = livePs(L_), ids = new Set(mine.map((p) => p.partnerId).filter(Boolean));
+  if (!L_ || mine.length === livePs().length) {
+    const any = new Set(D.partnerships.map((p) => p.partnerId));
+    D.partners.forEach((pr) => { if (!any.has(pr.id) && !pr.target && (showDemo() || !pr.demo)) ids.add(pr.id); });
+  }
+  return ids.size;
+}
 const signedOn = (p) => p.signDate || p.startDate || '';
 const realSectors = (L_) => new Set(livePs(L_).map(pSector).filter((s) => s && s !== 'غير محدد'));
 function publicPartnerships() { return D.partnerships.filter((p) => p.public && !p.isDraft && (showDemo() || !p.demo) && p.stage !== 'cancel'); }

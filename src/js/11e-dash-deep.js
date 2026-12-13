@@ -31,9 +31,9 @@ function ownerRingsHTML(nd) {
     const ps = nd.filter((p) => FILTER_DIMS.owner.get(p).includes(r.k));
     const a = ps.filter((p) => ['active', 'soon'].includes(pStatus(p))).length, s = ps.filter((p) => pStatus(p) === 'soon').length;
     const la = (a - s) / r.n * C, ls = s / r.n * C;
-    return `<button type="button" class="rg-c ${(App.dashF.owner || []).includes(r.k) ? 'sel' : ''}" data-cf="owner|${esc(r.k)}" ${tipAttr(`<b>${esc(r.label)}</b><br>${r.n} شراكات، منها ${a} سارية${s ? ` و${s} تنتهي قريبًا` : ''}<br><small>اضغط لتصفية اللوحة</small>`)}>
+    return `<button type="button" class="rg-c ${(App.dashF.owner || []).includes(r.k) ? 'sel' : ''}" data-cf="owner|${esc(r.k)}" ${tipAttr(`<b>${esc(r.label)}</b><br>${plural(r.n, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة')}، منها ${a} سارية${s ? ` و${s} تنتهي قريبًا` : ''}<br><small>اضغط لتصفية اللوحة</small>`)}>
       <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${R}" class="rg-tr"/><circle cx="32" cy="32" r="${R}" class="rg-a" stroke-dasharray="${la.toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 32 32)"/><circle cx="32" cy="32" r="${R}" class="rg-s" stroke-dasharray="${ls.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-la).toFixed(2)}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle">${esc(initials(r.label))}</text></svg>
-      <span class="rg-t"><b>${esc(r.label)}</b><small>${r.n} ${r.n === 1 ? 'شراكة' : r.n === 2 ? 'شراكتان' : 'شراكات'}، ${a} سارية</small></span></button>`;
+      <span class="rg-t"><b>${esc(r.label)}</b><small>${plural(r.n, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة')}، ${a} سارية</small></span></button>`;
   }).join('')}</div>`;
 }
 function countdownHTML(exp) {
@@ -55,7 +55,7 @@ function proposalFlowHTML(pv) {
   const rej = n('rejected'), decided = pv.filter((x) => ['accepted', 'converted', 'rejected'].includes(x.status)).length, ok = n('accepted') + n('converted');
   return `<div class="dz-funnel pf">${ST.map(([s, l], i) => `<a class="dz-fr pf-s ${n(s) ? '' : 'z'} pf-${s}" href="#/proposals?status=${s}" style="--sz:${sz(n(s))}px" ${tipAttr(`${l}: ${n(s)}<br><small>اضغط لفتح المقترحات</small>`)}><span class="pf-node"><b>${n(s)}</b></span><span class="pf-l">${l}</span></a>`).join('')}
     <a class="dz-fr pf-s pf-rej ${rej ? '' : 'z'}" href="#/proposals?status=rejected" style="--sz:${sz(rej)}px" ${tipAttr(`غير مقبول: ${rej}`)}><span class="pf-node"><b>${rej}</b></span><span class="pf-l">غير مقبول</span></a></div>
-    ${decided ? `<p class="pf-rate">نسبة القبول <b>${Math.round(ok / decided * 100)}%</b> من ${decided} ${decided === 1 ? 'مقترح' : 'مقترحات'} حُسم أمرها</p>` : ''}`;
+    ${decided ? `<p class="pf-rate">نسبة القبول <b>${Math.round(ok / decided * 100)}%</b> من ${plural(decided, 'مقترح واحد', 'مقترحان', 'مقترحات', 'مقترحًا')} حُسم أمرها</p>` : ''}`;
 }
 function qualityMatrixHTML(nd) {
   const ps = nd.slice().sort((a, b) => missingFields(b).length - missingFields(a).length).slice(0, 30);

@@ -36,7 +36,7 @@ function stratGapsHTML(list) {
     <div class="gp-sum">
       <div class="gp-k ${G.initGaps.length ? 'bad' : 'ok'}"><b>${G.initGaps.length}</b><span>مبادرة بلا أي شراكة</span><small>من ${S.initsAll} مبادرة</small></div>
       <div class="gp-k ${G.thin.length ? 'warn' : ''}"><b>${G.thin.length}</b><span>مبادرة تعتمد على شراكة واحدة</span><small>معرّضة إن تعثّرت الشراكة</small></div>
-      <div class="gp-k ${missR.length ? 'warn' : 'ok'}"><b>${missR.length}</b><span>منطقة بلا شراكة</span><small>من ${G.regs.length} مناطق</small></div>
+      <div class="gp-k ${missR.length ? 'warn' : 'ok'}"><b>${missR.length}</b><span>منطقة بلا شراكة</span><small>من ${plural(G.regs.length, 'منطقة واحدة', 'منطقتين', 'مناطق', 'منطقة')}</small></div>
       <div class="gp-k"><b>${G.T.length}</b><span>جهة مستهدفة متاحة للترشيح</span><small>بلا شراكة بعد</small></div>
     </div>
     <section class="gp-sec"><h3>${icon('flag')} مبادرات لا تخدمها أي شراكة</h3>

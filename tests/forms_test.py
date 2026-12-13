@@ -120,7 +120,7 @@ async def main():
         ok('dashboard chapter: evaluation, classification and finance', await E("!!document.querySelector('[data-ch=eval] .bo-ev-score') && !!document.querySelector('[data-ch=eval] .bo-fin')"))
         avg = await E("(()=>{const e=D.partnerships.filter(p=>!p.isDraft&&p.stage==='signed'&&(showDemo()||!p.demo)).map(lastEval).filter(x=>x&&x.score!==null);return Math.round(e.reduce((t,x)=>t+x.score,0)/e.length)})()")
         ok('average evaluation matches records', await E("+document.querySelector('[data-ch=eval] .bo-gauge-t b').dataset.v") == avg, avg)
-        tot = await E("D.partnerships.filter(p=>!p.isDraft&&(showDemo()||!p.demo)).reduce((t,p)=>t+(+(p.finance||{}).partnerSar||0)+(+(p.finance||{}).murojSar||0)+(+(p.finance||{}).inkindSar||0),0)")
+        tot = await E("D.partnerships.filter(p=>!p.isDraft&&p.stage==='signed'&&(showDemo()||!p.demo)).reduce((t,p)=>t+(+(p.finance||{}).partnerSar||0)+(+(p.finance||{}).murojSar||0)+(+(p.finance||{}).inkindSar||0),0)")
         ok('portfolio value matches records', await E("+document.querySelector('.bo-fin .tot b').dataset.v") == tot, tot)
         await pg.click('[data-ch=eval] .bo-split-l [data-cf="ptype|شريك استراتيجي"]'); await pg.wait_for_timeout(700)
         ok('clicking a classification filters the briefing', await E("(App.dashF.ptype||[]).join()") == 'شريك استراتيجي')

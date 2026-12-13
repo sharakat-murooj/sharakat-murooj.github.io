@@ -101,7 +101,7 @@ function obLead(list) {
   const m = dashMetrics(list), P = wfPipeline(list);
   const b = (x) => `<b>${x}</b>`;
   if (!m.nd.length) return 'لا توجد شراكات ضمن هذا النطاق. وسّع الفلاتر أو أعد تعيينها.';
-  return `${b(m.act)} ${m.act === 1 ? 'شراكة سارية' : 'شراكة سارية'} من ${b(m.nd.length)} مع ${b(m.nPartners)} جهة${m.soon.length ? `، و${b(m.soon.length)} ${m.soon.length === 1 ? 'تنتهي' : 'تنتهي'} خلال ${D.settings.expiryDays} يومًا` : ''}${P.items.length ? `، و${b(P.items.length)} طلبًا ومذكرة تتحرك في المسار المعتمد` : ''}.`;
+  return `${b(m.act)} ${m.act >= 3 && m.act <= 10 ? 'شراكات سارية' : 'شراكة سارية'} من ${b(m.nd.length)} مع ${b(m.nPartners)} ${m.nPartners >= 3 && m.nPartners <= 10 ? 'جهات' : 'جهة'}${m.soon.length ? `، و${b(m.soon.length)} ${m.soon.length === 2 ? 'تنتهيان' : 'تنتهي'} خلال ${D.settings.expiryDays} يومًا` : ''}${P.items.length ? `، و${b(P.items.length)} طلبًا ومذكرة تتحرك في المسار المعتمد` : ''}.`;
 }
 
 /* — الجسم — */
@@ -180,7 +180,7 @@ function obRings(all, list) {
     arcs += `<path d="M${ax} ${ay} A${R1 + 20} ${R1 + 20} 0 ${large} 1 ${bx} ${by}" class="ob-sarc ${secOn ? 'on' : ''}"/>`;
     const [lx, ly] = pt(R1 + 40, am);
     const anchor = Math.abs(Math.cos(am)) < 0.25 ? 'middle' : Math.cos(am) > 0 ? 'start' : 'end';
-    labels += `<g class="ob-slab ${secOn ? 'on' : ''}" data-cf="sector|${esc(s)}" role="button" tabindex="0" ${tipAttr(`تصفية اللوحة بالقطاع <b>${esc(s)}</b>`)}><text x="${lx}" y="${(+ly + 4).toFixed(1)}" text-anchor="${anchor}">${esc(s)}</text><text x="${lx}" y="${(+ly + 20).toFixed(1)}" text-anchor="${anchor}" class="n">${plural(groups[s].length, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة')}</text></g>`;
+    labels += `<g class="ob-slab ${secOn ? 'on' : ''}" data-cf="sector|${esc(s)}" role="button" tabindex="0" ${tipAttr(`تصفية اللوحة بالقطاع <b>${esc(s)}</b>`)}><text x="${lx}" y="${(+ly + 4).toFixed(1)}" text-anchor="${anchor}">${esc(s)}</text><text x="${lx}" y="${(+ly + 20).toFixed(1)}" text-anchor="${anchor}" class="n">${(() => { const tot = all.filter((p) => !p.isDraft && (pSector(p) || 'غير محدد') === s).length; return tot > groups[s].length ? `${nf(groups[s].length)} من ${plural(tot, 'شراكة واحدة', 'شراكتين', 'شراكات', 'شراكة')} مرسومة` : plural(tot, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة'); })()}</text></g>`;
     a += step * GAP;
   });
   let years = '';
@@ -191,7 +191,8 @@ function obRings(all, list) {
     if (y < y1 && (y - y0) % yEvery === 0 && Math.abs(rr(new Date(y, 6, 1)) - rT) > 16) { const rm = rr(new Date(y, 6, 1)); years += `<text x="${C}" y="${(C - rm + 4).toFixed(1)}" class="ob-yl" text-anchor="middle">${y}</text>`; }
   }
   const actN = list.filter((p) => !p.isDraft && ['active', 'soon'].includes(pStatus(p))).length;
-  const legend = ['active', 'soon', 'upcoming', 'sign', 'prep', 'ended'].filter((k) => items.some((p) => pStatus(p) === k)).map((k) => `<button type="button" class="${(App.dashF.status || []).includes(k) ? 'on' : ''}" data-cf="status|${k}"><i style="background:${ST_VAR(k)}"></i>${esc(statusLabel(k))}<b>${items.filter((p) => pStatus(p) === k).length}</b></button>`).join('');
+  const ndAll = all.filter((p) => !p.isDraft); /* الأرقام بجانب كل حالة تشمل كل الشراكات، حتى غير المرسومة لنقص تواريخها — لتطابق بقية اللوحة */
+  const legend = ['active', 'soon', 'upcoming', 'sign', 'prep', 'hold', 'ended', 'nodates'].filter((k) => ndAll.some((p) => pStatus(p) === k)).map((k) => `<button type="button" class="${(App.dashF.status || []).includes(k) ? 'on' : ''}" data-cf="status|${k}"><i style="background:${ST_VAR(k)}"></i>${esc(statusLabel(k))}<b>${ndAll.filter((p) => pStatus(p) === k).length}</b></button>`).join('');
   return `<div class="ob-rings" data-tour="dash-evolution-hero">
     <header class="ob-rh"><h2>${icon('leaf')} المسار الزمني للشراكات</h2></header>
     <svg viewBox="-70 -6 ${C * 2 + 140} ${C * 2 + 12}" class="ob-svg" data-t0="${T0}" data-t1="${T1}" data-r0="${R0}" data-r1="${R1}" data-c="${C}" role="img" aria-label="حلقات المحفظة: ${items.length} شراكة من ${y0} إلى ${y1}">
@@ -209,8 +210,8 @@ function obRings(all, list) {
       ${labels}
     </svg>
     <div class="ob-time no-print"><span class="ob-time-l">${icon('history')} عرض في تاريخ سابق</span><input type="range" min="${T0}" max="${T1 - 86400000}" step="86400000" value="${t.getTime()}" aria-label="اختر تاريخًا لعرض الشراكات السارية فيه"><output id="obTimeOut">اليوم</output><button type="button" class="linkbtn" data-obnow hidden>العودة إلى اليوم</button></div>
-    <div class="ob-lg">${legend}${undated.length ? `<span class="ob-und2" title="شراكات لم تُسجَّل لها تواريخ بدء وانتهاء بعد، فلا يمكن رسمها على الحلقات"><i></i>بلا تواريخ<b>${undated.length}</b></span>` : ''}
-      <span class="ob-tot">= <b>${items.length + undated.length}</b> شراكة${undated.length ? ` <small>(${items.length} على الحلقات + ${undated.length} بلا تواريخ)</small>` : ''}</span>
+    <div class="ob-lg">${legend}
+      <span class="ob-tot">= <b>${items.length + undated.length}</b> شراكة${undated.length ? ` <small title="تُرسم على الحلقات الشراكات التي لها تاريخا بدء وانتهاء">(${items.length} مرسومة على الحلقات · ${undated.length} بلا تاريخَي بدء وانتهاء)</small>` : ''}</span>
       ${obTargets().length ? `<a class="ob-tgt" href="#/partners?kind=target" title="جهات مدرجة في ملف الحصر كمستهدفة ولم تبدأ معها شراكة بعد">${icon('flag')} ${obTargets().length} جهة مستهدفة بلا شراكة بعد</a>` : ''}</div>
   </div>`;
 }
@@ -305,12 +306,12 @@ function obMosaic(nd) {
   const g = {}; nd.forEach((p) => { const s = pSector(p) || 'غير محدد'; (g[s] = g[s] || []).push(p); });
   const order = [...secs.filter((s) => g[s]), ...Object.keys(g).filter((s) => !secs.includes(s))].sort((a, b) => g[b].length - g[a].length);
   const rank = (p) => STATUS_ORDER.indexOf(pStatus(p));
-  const ST = ['active', 'soon', 'upcoming', 'sign', 'prep', 'ended'];
+  const ST = ['active', 'soon', 'upcoming', 'sign', 'prep', 'hold', 'ended', 'nodates'];
   const stl = ST.filter((k) => nd.some((p) => pStatus(p) === k));
   const max = Math.max(1, ...order.map((s) => g[s].length));
   const strat = nd.filter((p) => p.ptype && p.ptype.includes('استراتيجي')).length;
   return `<section class="ob-card ob-mosaic ob-mz3 v-${obMzView()}" id="obMap" data-tour="dash-status">
-    <header class="ob-sh"><div><h2>${icon('grid')} خريطة الشركاء</h2><p>${nd.length} شراكة في ${order.length} ${order.length === 1 ? 'قطاع' : 'قطاعات'}${strat ? ` · ${strat} شريك استراتيجي ${icon('star')}` : ''}. اضغط القطاع لتصفية اللوحة.</p></div>
+    <header class="ob-sh"><div><h2>${icon('grid')} خريطة الشركاء</h2><p>${nd.length} شراكة في ${plural(order.length, 'قطاع واحد', 'قطاعان', 'قطاعات', 'قطاعًا')}${strat ? ` · ${plural(strat, 'شراكة استراتيجية واحدة', 'شراكتان استراتيجيتان', 'شراكات استراتيجية', 'شراكة استراتيجية')} ${icon('star')}` : ''}. اضغط القطاع لتصفية اللوحة.</p></div>
       <div class="ob-mzv" role="group" aria-label="طريقة العرض"><button type="button" data-mzv="orbit" class="${obMzView() === 'orbit' ? 'on' : ''}">${icon('globe')} كوكبة</button><button type="button" data-mzv="list" class="${obMzView() === 'list' ? 'on' : ''}">${icon('list')} قائمة</button></div>
       <div class="ob-mzl">${stl.map((k) => `<span><i style="background:${ST_VAR(k)}"></i>${esc(statusLabel(k))} <b>${nd.filter((p) => pStatus(p) === k).length}</b></span>`).join('')}</div></header>
     ${obOrbit(order, g).replace('<!--OBST-->', `<div class="ob-mzl orb-st">${stl.map((k) => `<span><i style="background:${ST_VAR(k)}"></i>${esc(statusLabel(k))} <b>${nd.filter((p) => pStatus(p) === k).length}</b></span>`).join('')}</div>`)}

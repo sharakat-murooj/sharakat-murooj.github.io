@@ -20,6 +20,8 @@ function prAt(id) {
   const out = [];
   if (WF_STEPS.find((s) => s.id === id).on === 'proposal') prP().filter((x) => !['draft', 'converted'].includes(x.status) && (!x.demo || showDemo())).forEach((x) => { const st = wfStateOf('proposal', x); if (st.cur && st.cur.id === id) out.push({ t: x.partnerName || x.ref, s: x.ref + ' — ' + x.department, h: '#/proposals/' + x.id }); });
   else D.partnerships.filter((p) => !p.isDraft && !['cancel', 'hold'].includes(p.stage) && (showDemo() || !p.demo)).forEach((p) => { const st = wfStateOf('partnership', p); if (st.cur && st.cur.id === id) out.push({ t: partnerName(p), s: (p.code || '') + (st.S[id] && st.S[id].status === 'returned' ? ' — أُعيدت بملاحظات' : ''), h: '#/partnerships/' + p.id + '?wf=1' }); });
+  /* المقترح المقبول بانتظار التحويل يقف عند الاجتماع التعريفي — كما في «خط المسار» بلوحة الأداء */
+  if (id === 'meeting') prP().filter((x) => x.status === 'accepted' && (!x.demo || showDemo())).forEach((x) => out.push({ t: x.partnerName || x.ref, s: x.ref + ' — مقبول بانتظار التحويل إلى شراكة', h: '#/proposals/' + x.id }));
   return out;
 }
 const PR_STEPS = [
@@ -64,7 +66,7 @@ function renderProcess(el) {
   const NC = 13;
   const accts = wfAccounts();
   const PH_C = ['#3E8576', '#1F6B5C', '#0B3F38', '#B08A3E', '#5FB894'];
-  const live = WF_STEPS.reduce((t, x) => t + prAt(x.id).length, 0);
+  const live = WF_STEPS.filter((x) => !x.ongoing).reduce((t, x) => t + prAt(x.id).length, 0); /* بلا مرحلة التقارير الدورية المستمرة — يطابق «في المسار المعتمد» بلوحة الأداء */
   const activated = visiblePartnerships().filter((p) => p.activation === 'مفعّلة' && ['active', 'soon'].includes(pStatus(p))).length;
   const back = PR_EDGES.filter((e) => e[3] === 'back');
   const stair = WF_STEPS.map((x, i) => {

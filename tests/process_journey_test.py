@@ -14,7 +14,7 @@ async def main():
             await E(f"applyDesign('{d}')"); await pg.wait_for_timeout(500)
             await E("location.hash='#/process'"); await pg.wait_for_timeout(1500)
             ok(f'{d}: hero with live stats', await E("!!document.querySelector('.js-hero') && document.querySelectorAll('.js-stats dd').length===5"))
-            live = await E("WF_STEPS.reduce((t,x)=>t+prAt(x.id).length,0)")
+            live = await E("WF_STEPS.filter(x=>!x.ongoing).reduce((t,x)=>t+prAt(x.id).length,0)")
             ok(f'{d}: «in the path now» equals records at all steps', await E("document.querySelectorAll('.js-stats dd')[3].textContent") == str(live), live)
             ok(f'{d}: 13 stairs in order, rising', await E("(()=>{const s=[...document.querySelectorAll('.js-st')]; if(s.length!==13) return false; const h=s.map(x=>x.querySelector('.js-blk').getBoundingClientRect().height); return h.every((v,i)=>i===0||v>h[i-1]) && s.every((x,i)=>x.dataset.jstep===WF_STEPS[i].id)})()"))
             bad = await E("[...document.querySelectorAll('.js-st')].filter(s=>{const n=prAt(s.dataset.jstep).length; const b=s.querySelector('.js-now b'); return n ? !b || +b.textContent!==n : !!b}).map(s=>s.dataset.jstep)")

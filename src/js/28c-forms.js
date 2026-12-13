@@ -103,7 +103,7 @@ const FORMS = {
       ] },
     ],
     out: (rec, d) => { rec.goalsLinked = [...new Set((d.clauses || []).flatMap((c) => c.goals || []))].filter((g) => g !== 'N/A'); if (d.strat && d.strat.target) { rec.stratAssess = { target: d.strat.target, checks: (d.strat.checks || []).slice(), src: 'strategy', by: d.by || Session.userName(), at: nowISO() }; delete rec._sgSug; } },
-    score: (d) => { const c = d.clauses || []; const g = new Set(c.flatMap((x) => x.goals || []).filter((x) => x !== 'N/A')); return c.length ? `${c.length} بنود مرتبطة بـ${g.size} ${g.size === 1 ? 'هدف' : 'أهداف'}` : ''; },
+    score: (d) => { const c = d.clauses || []; const g = new Set(c.flatMap((x) => x.goals || []).filter((x) => x !== 'N/A')); return c.length ? `${c.length} بنود مرتبطة بـ${plural(g.size, 'هدف واحد', 'هدفان', 'أهداف', 'هدفًا')}` : ''; },
   },
   letter: {
     no: 'LTR', title: 'خطاب طلب موافقة المعالي', step: 'legal', ic: 'mail', letter: true,

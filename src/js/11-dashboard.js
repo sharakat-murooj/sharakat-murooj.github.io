@@ -118,7 +118,7 @@ function arcPath(cx, cy, r0, r1, a0, a1) {
 }
 const ST_PRIO = ['active', 'soon', 'upcoming', 'sign', 'prep', 'hold', 'nodates', 'ended', 'cancel'];
 function sunburstSVG(list) {
-  const nd = list.filter((p) => !p.isDraft);
+  const nd = livePs(list); /* بلا المسودات والملغاة — كعدّ الجهات الشريكة في كل المنصة */
   if (!nd.length) return '<div class="empty-chart">لا توجد شراكات ضمن الفلاتر الحالية.</div>';
   const secs = new Map();
   nd.forEach((p) => {

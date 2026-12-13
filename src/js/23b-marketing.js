@@ -33,10 +33,10 @@ function mkData() {
   const sectors = Object.entries(secCount).filter(([k]) => k !== 'غير محدد').sort((a, b) => b[1] - a[1]);
   const years = {}; L_.forEach((p) => { const d = parseDate(p.startDate); if (d) years[d.getFullYear()] = (years[d.getFullYear()] || 0) + 1; });
   const yKeys = Object.keys(years).map(Number).sort((a, b) => a - b);
-  const prof = L_.map((p) => ({ p, P: pProfile(p) }));
+  const prof = signed.map((p) => ({ p, P: pProfile(p) })); /* القيمة المالية: الموقّعة فقط */
   const value = prof.reduce((t, x) => t + (x.P.total || 0), 0);
   const fin = prof.reduce((o, { P }) => { o.partner += +P.fin.partnerSar || 0; o.muroj += +P.fin.murojSar || 0; o.inkind += +P.fin.inkindSar || 0; return o; }, { partner: 0, muroj: 0, inkind: 0 });
-  const outputs = L_.flatMap((p) => richItems(p.outputs).map((x) => ({ p, t: trimP((x.title ? x.title + ': ' : '') + x.text) }))).filter((x) => x.t);
+  const outputs = signed.flatMap((p) => richItems(p.outputs).map((x) => ({ p, t: trimP((x.title ? x.title + ': ' : '') + x.text) }))).filter((x) => x.t);
   const impacts = L_.map((p) => ({ p, t: trimP(firstItem(p.expectedImpact) || '') })).filter((x) => x.t);
   const evs = prof.filter((x) => x.P.ev && x.P.ev.score !== null).map((x) => ({ p: x.p, s: x.P.ev.score }));
   const avgEv = evs.length ? Math.round(evs.reduce((t, x) => t + x.s, 0) / evs.length) : null;
@@ -54,7 +54,7 @@ function mkData() {
   ['asset:waqf-saitah-signing', 'asset:border-guard-signing'].forEach((a) => add(a, 'توقيع شراكة'));
   const props = visibleProposals().filter((x) => ['submitted', 'review', 'info', 'accepted'].includes(x.status) && (showDemo() || !x.demo));
   const pipe = visiblePartnerships().filter((p) => !p.isDraft && ['prep', 'sign'].includes(p.stage) && (showDemo() || !p.demo));
-  const soon = act.filter((p) => pStatus(p) === 'soon');
+  const soon = act.filter((p) => pStatus(p) === 'soon').sort((a, b) => (daysLeft(a) ?? 1e9) - (daysLeft(b) ?? 1e9)); /* الأقرب انتهاءً أولًا */
   const first = [...signed].filter((p) => p.startDate).sort((a, b) => (a.startDate < b.startDate ? -1 : 1))[0];
   const latest = [...signed].filter((p) => p.startDate).sort((a, b) => (a.startDate > b.startDate ? -1 : 1))[0];
   return { sc, L: L_, signed, act, partners, sectors, years, yKeys, value, fin, outputs, impacts, evs, avgEv, depts, goals, vTypes, activated, stars, stories, photos, props, pipe, soon, first, latest, org: D.settings.org };
@@ -92,7 +92,7 @@ function mxEmblem(X) {
     ${arcs}${labels}
     <text x="${cx}" y="${cy + 6}" text-anchor="middle" class="em-big">${nf(X.signed.length || X.L.length)}</text>
     <text x="${cx}" y="${cy + 44}" text-anchor="middle" class="em-cap">${X.signed.length ? 'شراكة موقّعة' : 'شراكة'}</text>
-    <text x="${cx}" y="${cy + 70}" text-anchor="middle" class="em-cap2">${nf(X.partners.length)} جهة · ${nf(secs.length)} قطاعات</text></svg>`;
+    <text x="${cx}" y="${cy + 70}" text-anchor="middle" class="em-cap2">${nf(X.partners.length)} جهة · ${plural(secs.length, 'قطاع واحد', 'قطاعان', 'قطاعات', 'قطاعًا')}</text></svg>`;
 }
 function mxTree(X) {
   const secs = (X.sectors.length ? X.sectors : [['الشراكات', X.L.length]]).slice(0, 6);
@@ -365,7 +365,7 @@ function mkSlides() {
     <div class="mx-seed-t">
       <span class="mx-mast">${esc(org.name)} · تقرير الأثر ${yr}</span>
       <h1 class="mx-title"><span>${mkE('cover.t1', 'تقرير الشراكات')}</span> <em>${mkE('cover.t2', 'والأثر')}</em></h1>
-      <p>${mkE('cover.s', `${X.signed.length} شراكة موقّعة مع ${X.partners.length} جهة في ${plural(X.sectors.length, 'قطاع واحد', 'قطاعين', 'قطاعات', 'قطاعًا')}.${MK.cover === 'tree' ? ' كل ورقة في الشكل تمثّل شراكة.' : ''}`)}</p>
+      <p>${mkE('cover.s', `${X.partners.length} جهة شريكة في ${plural(X.sectors.length, 'قطاع واحد', 'قطاعين', 'قطاعات', 'قطاعًا')}، و${plural(X.signed.length, 'شراكة موقّعة واحدة', 'شراكتان موقّعتان', 'شراكات موقّعة', 'شراكة موقّعة')}.${MK.cover === 'tree' ? ' كل ورقة في الشكل تمثّل شراكة.' : ''}`)}</p>
       ${MK.cover === 'tree' ? '<div class="mx-key"><span><i class="a"></i>سارية</span><span><i class="g"></i>ذهبية</span><span><i class="u"></i>قادمة أو قيد الإعداد</span><span><i class="e"></i>منتهية</span></div>' : `<div class="mx-cv-stats">${[[X.act.length, 'شراكة سارية'], [X.partners.length, 'جهة شريكة'], [X.value ? sarShort(X.value) : X.outputs.length, X.value ? 'قيمة تقديرية ⃁' : 'مخرجًا']].map(([v, l]) => `<div><b>${typeof v === 'number' ? nf(v) : esc(v)}</b><span>${l}</span></div>`).join('')}</div>`}
     </div>`]);
   /* 2. السطر الواحد: كلمة بكلمة */
@@ -378,8 +378,8 @@ function mkSlides() {
   const actPct = X.act.length ? Math.round(X.activated / X.act.length * 100) : 0;
   S.push(['three', 'night', 'بالأرقام', `
     <h2 class="mx-h">${mkE('num.h', 'أبرز الأرقام')}</h2>
-    <div class="mx-giants">${[[X.partners.length, mkNum(X.partners.length), 'جهة شريكة'], [X.act.length, mkNum(X.act.length), 'شراكة سارية الآن'], [X.value || X.outputs.length, X.value ? sarShort(X.value).replace(' مليون', 'M').replace(' ألف', 'K') : mkNum(X.outputs.length), X.value ? '⃁ قيمة تقديرية' : 'مخرجًا موثّقًا']].map(([v, t, l], i) => `<div class="mx-gi" style="--i:${i}"><b data-t="${esc(t)}">${esc(t)}</b><span>${l}</span></div>`).join('')}</div>
-    <div class="mx-ticker">${[[X.outputs.length, 'مخرجًا موثّقًا'], [actPct + '%', 'نسبة التفعيل'], [X.avgEv === null ? '—' : X.avgEv + '/100', 'متوسط التقييم'], [X.depts.size, 'إدارة داخلية شريكة'], [X.signed.length, 'مذكرة موقّعة']].map(([v, l]) => `<span><b>${esc(String(v))}</b>${l}</span>`).join('<i>✦</i>')}</div>`]);
+    <div class="mx-giants">${[[X.partners.length, mkNum(X.partners.length), 'جهة شريكة'], [X.act.length, mkNum(X.act.length), 'شراكة سارية الآن'], [X.value || X.outputs.length, X.value ? sarShort(X.value).replace(' مليون', 'M').replace(' ألف', 'K') : mkNum(X.outputs.length), X.value ? '⃁ قيمة تقديرية' : 'مخرجًا مستهدفًا']].map(([v, t, l], i) => `<div class="mx-gi" style="--i:${i}"><b data-t="${esc(t)}">${esc(t)}</b><span>${l}</span></div>`).join('')}</div>
+    <div class="mx-ticker">${[[X.outputs.length, 'مخرجًا مستهدفًا'], [actPct + '%', 'نسبة التفعيل'], [X.avgEv === null ? '—' : X.avgEv + '/100', 'متوسط التقييم'], [X.depts.size, 'إدارة داخلية شريكة'], [X.signed.length, 'مذكرة موقّعة']].map(([v, l]) => `<span><b>${esc(String(v))}</b>${l}</span>`).join('<i>✦</i>')}</div>`]);
   /* 4. الشركاء: كوكبة حين يكونون قليلين، وجدار كامل مقسّم حسب القطاع حين يكثرون (كل الجهات تظهر) */
   if (X.partners.length > 18) {
     const secOf = (pr) => { const p = X.L.find((x) => x.partnerId === pr.id); return (p && pSector(p)) || 'جهات أخرى'; };
@@ -407,18 +407,18 @@ function mkSlides() {
   /* 5. التسلسل الزمني */
   const dated = X.L.filter((p) => p.stage === 'signed' && parseDate(signedOn(p))).sort((a, b) => (signedOn(a) < signedOn(b) ? -1 : 1));
   if (dated.length >= 2) {
-    const t0 = parseDate(dated[0].startDate).getTime(), t1 = Math.max(parseDate(dated[dated.length - 1].startDate).getTime(), t0 + 1);
+    const t0 = parseDate(signedOn(dated[0])).getTime(), t1 = Math.max(parseDate(signedOn(dated[dated.length - 1])).getTime(), t0 + 1);
     const P = (f) => { const x = 1180 - f * 1080; const y = 470 + Math.sin(f * Math.PI * 2.2) * 70; return [x, y]; };
     let d = ''; for (let k = 0; k <= 60; k++) { const [x, y] = P(k / 60); d += (k ? ' L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); }
     const yrsL = []; for (let y = new Date(t0).getFullYear(); y <= new Date(t1).getFullYear(); y++) yrsL.push(y);
     S.push(['river', 'paper', 'التسلسل الزمني', `
       <h2 class="mx-h">${mkE('gr.h', 'نمو الشراكات عبر السنوات')}</h2>
-      <p class="mx-sub">${mkE('gr.s', `من أول شراكة في ${fmtDate(dated[0].startDate)} إلى اليوم: ${dated.length} شراكة.`)}</p>
+      <p class="mx-sub">${mkE('gr.s', `من أول شراكة في ${fmtDate(signedOn(dated[0]))}: ${plural(dated.length, 'شراكة موقّعة واحدة', 'شراكتان موقّعتان', 'شراكات موقّعة', 'شراكة موقّعة')}${X.signed.length > dated.length ? ` (و${X.signed.length - dated.length} بلا تاريخ توقيع أو بدء)` : ''}.`)}</p>
       <svg class="mx-riv" viewBox="0 0 1280 720" aria-hidden="true"><path d="${d}" class="bed"/><path d="${d}" class="flow" pathLength="1"/>
         ${yrsL.map((y) => { const f = (new Date(y, 0, 1).getTime() - t0) / (t1 - t0); if (f < 0 || f > 1) return ''; const [x, yy] = P(f); return `<g class="yr"><line x1="${x}" x2="${x}" y1="${yy + 24}" y2="${yy + 60}"/><text x="${x}" y="${yy + 80}" text-anchor="middle">${y}</text></g>`; }).join('')}
-        ${dated.map((p, i) => { const f = (parseDate(p.startDate).getTime() - t0) / (t1 - t0); const [x, y] = P(f); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${p.golden ? 10 : 7}" class="dt ${p.golden ? 'g' : ''}" style="--i:${i}" data-f="${f.toFixed(4)}"/>`; }).join('')}</svg>
-      ${dated.map((p, i) => { const pr = partnerById(p.partnerId); return `<div class="mx-rcard" data-i="${i}"><span class="lg">${logoOrMono(pr, partnerName(p))}</span><span class="tx"><em>${fmtDate(p.startDate)}</em><b>${esc(partnerName(p))}</b><small>${esc([pSector(p), statusLabel(pStatus(p))].filter(Boolean).join(' · '))}</small></span><i class="n">${i + 1}</i></div>`; }).join('')}
-      ${[dated[0], dated[dated.length - 1]].map((p, k) => { const f = (parseDate(p.startDate).getTime() - t0) / (t1 - t0); const [x, y] = P(f); return `<div class="mx-call ${k ? 'end' : 'start'}" style="left:${Math.max(40, Math.min(1000, x - 120)).toFixed(0)}px;top:${(y - 150).toFixed(0)}px"><em>${k ? 'الأحدث' : 'البداية'}</em><b>${esc(partnerName(p))}</b><span>${fmtDate(p.startDate)}</span></div>`; }).join('')}`]);
+        ${dated.map((p, i) => { const f = (parseDate(signedOn(p)).getTime() - t0) / (t1 - t0); const [x, y] = P(f); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${p.golden ? 10 : 7}" class="dt ${p.golden ? 'g' : ''}" style="--i:${i}" data-f="${f.toFixed(4)}"/>`; }).join('')}</svg>
+      ${dated.map((p, i) => { const pr = partnerById(p.partnerId); return `<div class="mx-rcard" data-i="${i}"><span class="lg">${logoOrMono(pr, partnerName(p))}</span><span class="tx"><em>${fmtDate(signedOn(p))}</em><b>${esc(partnerName(p))}</b><small>${esc([pSector(p), statusLabel(pStatus(p))].filter(Boolean).join(' · '))}</small></span><i class="n">${i + 1}</i></div>`; }).join('')}
+      ${[dated[0], dated[dated.length - 1]].map((p, k) => { const f = (parseDate(signedOn(p)).getTime() - t0) / (t1 - t0); const [x, y] = P(f); return `<div class="mx-call ${k ? 'end' : 'start'}" style="left:${Math.max(40, Math.min(1000, x - 120)).toFixed(0)}px;top:${(y - 150).toFixed(0)}px"><em>${k ? 'الأحدث' : 'البداية'}</em><b>${esc(partnerName(p))}</b><span>${fmtDate(signedOn(p))}</span></div>`; }).join('')}`]);
   }
   /* 6. بطاقات النجوم */
   if (X.stars.length) {
@@ -468,7 +468,7 @@ function mkSlides() {
   }
   /* 10. الخطوات القادمة */
   const hzCols = [
-    { n: X.props.length, l: 'مقترحات قيد الدراسة', d: 'وصلت من الإدارات عبر «شارك»', ic: 'send', items: X.props.map((x) => [x.partnerName || x.title || '—', propStatusLabel(x.status)]) },
+    { n: X.props.length, l: 'مقترحات من الإدارات', d: 'قيد الدراسة، أو مقبولة بانتظار التحويل إلى شراكة', ic: 'send', items: X.props.map((x) => [x.partnerName || x.title || '—', propStatusLabel(x.status)]) },
     { n: X.pipe.length, l: 'شراكات تقترب من التوقيع', d: 'في مراحل المذكرة والاعتماد', ic: 'convert', items: X.pipe.map((p) => { const w = wfStateOf('partnership', p); return [partnerName(p), w.cur ? `المرحلة ${w.cur.n} من ${WF_STEPS.length}` : stageLabel(p.stage)]; }) },
     { n: X.soon.length, l: 'فرص تجديد وتوسّع', d: 'شراكات سارية تقترب من نهايتها', ic: 'history', items: X.soon.map((p) => [partnerName(p), daysLeft(p) !== null ? `تنتهي خلال ${nf(daysLeft(p))} يومًا` : 'تنتهي قريبًا']) },
   ];

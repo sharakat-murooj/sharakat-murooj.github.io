@@ -42,7 +42,8 @@ function liveData() {
   const preparing = L_.filter((p) => wfCur(p) === 'legal');
   const expiring = L_.filter((p) => pStatus(p) === 'soon').map((p) => ({ p, d: daysLeft(p) })).sort((a, b) => a.d - b.d);
   const stories = publicStories().filter((a) => !a.partnershipId || L_.some((p) => p.id === a.partnershipId)).sort((a, b) => (a.date < b.date ? 1 : -1));
-  const outputs = signed.reduce((t, p) => t + richItems(p.outputs).length, 0);
+  const outputs = L_.filter((p) => p.stage === 'signed').reduce((t, p) => t + richItems(p.outputs).length, 0); /* كل الموقّعة — كالرئيسية ولوحة الأداء */
+  const pl = typeof wfPipeline === 'function' ? wfPipeline(L_) : null; /* نفس حساب «خط المسار» في لوحة الأداء */
   const years = []; for (let k = 5; k >= 0; k--) years.push({ y: y - k, n: byYear(y - k) });
   const before = signed.filter((p) => +String(signedOn(p)).slice(0, 4) < y - 5).length;
   let run = before; const cum = years.map((x) => (run += x.n));
@@ -68,7 +69,7 @@ function liveData() {
   const depts = Object.entries(deptMap).sort((a, b) => b[1].length - a[1].length);
   const ag0 = isoDate(today()), ag1 = isoDate(addDays(today(), 35));
   const agenda = (typeof calEvents === 'function' ? calEvents() : []).filter((e) => e.date >= ag0 && e.date <= ag1 && ['meet', 'sign', 'end', 'renew', 'act'].includes(e.type)).slice(0, 8);
-  return { fin, months, rated, golden, depts, agenda, photos, logos, partnersAll, regionsN, L: L_, c, signed, thisYear: byYear(y), lastYear: byYear(y - 1), y, S, regions, sectors, awaitMin, preparing, expiring, stories, outputs, years, cum, signedAll, phase, propsIn };
+  return { fin, months, rated, golden, depts, agenda, photos, logos, partnersAll, regionsN, L: L_, c, signed, thisYear: byYear(y), lastYear: byYear(y - 1), y, S, regions, sectors, awaitMin, preparing, expiring, stories, outputs, years, cum, signedAll, phase, propsIn, pl };
 }
 /* — رسوم الشاشة (SVG خفيفة تتحرك عند ظهور الفصل) — */
 const LX_SEC = { 'حكومي': '#3FA27F', 'شبه حكومي': '#7CC7AA', 'خاص': '#D9B25F', 'غير ربحي': '#6FA8D6', 'تعليمي': '#B792D6' };
@@ -202,17 +203,18 @@ function liveChapterHTML(k, X, n, total) {
         return `<li style="--i:${i};--c:${tc}"><div class="lx-agd"><b>${d.getDate()}</b><span>${esc(d.toLocaleDateString('ar-SA-u-nu-latn', { month: 'short' }))}</span></div><div class="lx-agt"><em>${tl}${e.time ? ' · ' + esc(e.time) : ''}</em><b>${esc(e.t)}</b></div><small>${left <= 0 ? 'اليوم' : left === 1 ? 'غدًا' : `بعد ${plural(left, 'يوم', 'يومين', 'أيام', 'يومًا')}`}</small></li>`; }).join('')}</ol>`;
   }
   if (k === 'pipe') {
-    const st = [{ t: 'مقترحات قيد الدراسة', ps: [], props: X.propsIn }, ...WF_PHASES.map((ph) => ({ t: ph.t, ps: X.phase[ph.id] || [] }))];
-    const max = Math.max(1, ...st.map((x) => x.ps.length + (x.props ? x.props.length : 0))), tot = st.reduce((t, x) => t + x.ps.length + (x.props ? x.props.length : 0), 0);
+    const st = [...X.pl.phases.map(({ ph, items }) => ({ t: ph.t, ps: items.filter((i) => i.kind === 'partnership').map((i) => i.rec), props: items.filter((i) => i.kind === 'proposal').map((i) => i.rec) })), { t: 'التفعيل والتقارير الدورية', ps: [], n: X.pl.activating }];
+    const vOf = (x) => (x.n !== undefined ? x.n : x.ps.length + x.props.length);
+    const max = Math.max(1, ...st.map(vOf)), tot = X.pl.items.length;
     return `${lxHead(n, total, 'مسار المعاملات', `${plural(tot, 'معاملة واحدة', 'معاملتان', 'معاملات', 'معاملة')} في مراحل الإجراء المعتمد الآن`)}
-      <div class="lx-pipe">${st.map((x, i) => { const v = x.ps.length + (x.props ? x.props.length : 0), r = 34 + Math.sqrt(v / max) * 52;
+      <div class="lx-pipe">${st.map((x, i) => { const v = vOf(x), r = 34 + Math.sqrt(v / max) * 52;
         const lg = x.ps.map((p) => partnerById(p.partnerId)).filter(Boolean).slice(0, 3);
         return `<div class="lx-pn ${v ? '' : 'z'}" style="--i:${i}"><div class="lx-pnc"><span style="width:${(r * 2).toFixed(0)}px;height:${(r * 2).toFixed(0)}px"><b class="lx-cu" data-v="${v}">0</b></span></div><h5>${esc(x.t)}</h5><div class="lx-pnl">${lg.map((pr) => plateHTML(pr, 48)).join('')}${x.props && x.props.length ? `<small>${x.props.slice(0, 2).map((y) => esc(y.partnerName || '')).join('، ')}</small>` : ''}</div></div>`; }).join('<i class="lx-pa"></i>')}</div>`;
   }
   if (k === 'map') {
     const top = KSA_REGIONS.map(([r]) => [r, X.regions[r] || 0]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]);
     const nat = X.regions[KSA_NATIONAL] || 0, covered = top.length;
-    return `${lxHead(n, total, 'الانتشار الجغرافي', `شراكات في ${covered} من ${KSA_REGIONS.length} مناطق${nat ? ` · ${nat} على مستوى المملكة` : ''}`)}
+    return `${lxHead(n, total, 'الانتشار الجغرافي', `شراكات في ${covered} من ${plural(KSA_REGIONS.length, 'منطقة واحدة', 'منطقتين', 'مناطق', 'منطقة')}${nat ? ` · ${nat} على مستوى المملكة` : ''}`)}
       <div class="lx-geo"><div class="lx-mapw">${liveMapSVG(X.regions)}</div>
         <ol class="lx-rank">${top.slice(0, 6).map(([r, c], i) => `<li style="--i:${i}"><span>${esc(r)}</span><i><em style="width:${Math.round(c / (top[0][1] || 1) * 100)}%"></em></i><b>${c}</b></li>`).join('')}${nat ? `<li class="nat"><span>على مستوى المملكة</span><i></i><b>${nat}</b></li>` : ''}</ol></div>`;
   }
@@ -269,7 +271,7 @@ function renderLive(el) {
   document.body.appendChild(box); document.documentElement.classList.add('live-on');
   let cfg = liveCfg(), chs = [], i = 0, T = null, spT = null, idle = null;
   const sec = () => Math.max(8, +(cfg.sec || 0) || 0);
-  const pick = (X) => LIVE_CH.filter((c) => !(cfg.off || []).includes(c.k)).filter((c) => (c.k === 'impact' ? X.stories.length : c.k === 'value' ? X.fin.total > 0 : c.k === 'momentum' ? X.months.some((m) => m.ps.length) : c.k === 'honor' ? X.rated.length > 0 : c.k === 'golden' ? X.golden.length > 0 : c.k === 'depts' ? X.depts.length > 1 : c.k === 'agenda' ? X.agenda.length > 0 : c.k === 'wall' ? X.photos.length >= 4 : c.k === 'logos' ? X.logos.length >= 6 : c.k === 'spot' ? X.signed.length : c.k === 'strategy' ? !!X.S : c.k === 'pipe' ? (X.propsIn.length + Object.values(X.phase).reduce((t, a) => t + a.length, 0)) > 0 : true));
+  const pick = (X) => LIVE_CH.filter((c) => !(cfg.off || []).includes(c.k)).filter((c) => (c.k === 'impact' ? X.stories.length : c.k === 'value' ? X.fin.total > 0 : c.k === 'momentum' ? X.months.some((m) => m.ps.length) : c.k === 'honor' ? X.rated.length > 0 : c.k === 'golden' ? X.golden.length > 0 : c.k === 'depts' ? X.depts.length > 1 : c.k === 'agenda' ? X.agenda.length > 0 : c.k === 'wall' ? X.photos.length >= 4 : c.k === 'logos' ? X.logos.length >= 6 : c.k === 'spot' ? X.signed.length : c.k === 'strategy' ? !!X.S : c.k === 'pipe' ? !!X.pl && (X.pl.items.length + X.pl.activating) > 0 : true));
   box.innerHTML = `<div class="lx-bg" aria-hidden="true"></div><div class="lx-bgph" id="lxBgph" aria-hidden="true"></div>
     <header class="lx-top">${logo ? `<img src="${logo}" alt="">` : ''}<div class="lx-tt"><b>${esc(D.settings.org.name)}</b><span>منظومة الشراكات · ${esc(D.settings.org.dept || 'إدارة الشراكات')}</span></div>
       <div class="lx-clock"><b id="lxTime"></b><span id="lxHijri"></span><small id="lxGreg"></small></div></header>

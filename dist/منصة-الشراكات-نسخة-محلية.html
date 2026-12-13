@@ -16879,7 +16879,7 @@ function splashSync(live = true) {
   try {
     const s = (D.settings && D.settings.splash) || {};
     const nd = visiblePartnerships().filter((p) => !p.isDraft);
-    const statsVals = { act: nd.filter((p) => ['active', 'soon'].includes(pStatus(p))).length, partners: partnerCountOf(nd), sectors: realSectors(nd.filter((p) => p.stage === 'signed')).size };
+    const statsVals = { act: nd.filter((p) => ['active', 'soon'].includes(pStatus(p))).length, partners: partnerCountOf(nd), sectors: realSectors(nd).size };
     localStorage.setItem('shk_splash', JSON.stringify({ ...SPLASH_DEF, ...s, statsVals }));
     if (!live) return; // شاشة الدخول: البيانات لم تُسحب من المنصة بعد
     const el = document.getElementById('shkSplash');
@@ -18202,7 +18202,16 @@ function visibleProposals() {
 }
 /* — مقاييس موحدة تستخدمها كل التقارير — */
 const livePs = (L_) => (L_ || visiblePartnerships({ includeDrafts: false })).filter((p) => !p.isDraft && p.stage !== 'cancel');
-const partnerCountOf = (L_) => new Set(livePs(L_).map((p) => p.partnerId).filter(Boolean)).size;
+/* «جهة شريكة»: جهة لها شراكة، وعند عرض كل الشراكات (دون تصفية) تُعد أيضًا الجهة المسجّلة حديثًا بلا شراكة بعد (غير المستهدفة) —
+   تعريف واحد للرئيسية ولوحة الأداء والتقارير والعرض المباشر */
+function partnerCountOf(L_) {
+  const mine = livePs(L_), ids = new Set(mine.map((p) => p.partnerId).filter(Boolean));
+  if (!L_ || mine.length === livePs().length) {
+    const any = new Set(D.partnerships.map((p) => p.partnerId));
+    D.partners.forEach((pr) => { if (!any.has(pr.id) && !pr.target && (showDemo() || !pr.demo)) ids.add(pr.id); });
+  }
+  return ids.size;
+}
 const signedOn = (p) => p.signDate || p.startDate || '';
 const realSectors = (L_) => new Set(livePs(L_).map(pSector).filter((s) => s && s !== 'غير محدد'));
 function publicPartnerships() { return D.partnerships.filter((p) => p.public && !p.isDraft && (showDemo() || !p.demo) && p.stage !== 'cancel'); }
@@ -20554,7 +20563,7 @@ function galWall(list) {
 function galReels(list) {
   const by = new Map(); list.forEach((x, i) => { const k = x.p ? x.p.id : '_'; if (!by.has(k)) by.set(k, []); by.get(k).push([x, i]); });
   return `<section class="gal-reels">${[...by.entries()].map(([k, arr]) => { const p = arr[0][0].p; return `<div class="gal-reel">
-    <header>${p ? `<i>${logoOrMono(partnerById(p.partnerId), partnerName(p))}</i><div><b>${esc(partnerName(p))}</b><small>${[p.classification, pSector(p)].filter(Boolean).map(esc).join(' · ')} · ${arr.length} ${arr.length === 1 ? 'صورة' : 'صور'}</small></div><a class="linkbtn" href="#/partnerships/${p.id}">الشراكة ${icon('arrowL')}</a>` : '<div><b>صور أخرى</b></div>'}</header>
+    <header>${p ? `<i>${logoOrMono(partnerById(p.partnerId), partnerName(p))}</i><div><b>${esc(partnerName(p))}</b><small>${[p.classification, pSector(p)].filter(Boolean).map(esc).join(' · ')} · ${plural(arr.length, 'صورة واحدة', 'صورتان', 'صور', 'صورة')}</small></div><a class="linkbtn" href="#/partnerships/${p.id}">الشراكة ${icon('arrowL')}</a>` : '<div><b>صور أخرى</b></div>'}</header>
     <div class="gal-strip">${arr.map(([x, i]) => `<a href="#" class="gal-r" data-gi="${i}">${scImg(x.id, '', true)}</a>`).join('')}</div></div>`; }).join('')}</section>`;
 }
 function galReveal(el) {
@@ -21474,7 +21483,7 @@ function arcPath(cx, cy, r0, r1, a0, a1) {
 }
 const ST_PRIO = ['active', 'soon', 'upcoming', 'sign', 'prep', 'hold', 'nodates', 'ended', 'cancel'];
 function sunburstSVG(list) {
-  const nd = list.filter((p) => !p.isDraft);
+  const nd = livePs(list); /* بلا المسودات والملغاة — كعدّ الجهات الشريكة في كل المنصة */
   if (!nd.length) return '<div class="empty-chart">لا توجد شراكات ضمن الفلاتر الحالية.</div>';
   const secs = new Map();
   nd.forEach((p) => {
@@ -21945,7 +21954,7 @@ function openDashDrawer(key, list) {
   const rows = list.filter((p) => !p.isDraft && d.f(p)).sort((a, b) => ((a.endDate || '9') < (b.endDate || '9') ? -1 : 1));
   $('#dzDrawer') && $('#dzDrawer').remove();
   const w = document.createElement('div'); w.id = 'dzDrawer'; w.className = 'dz2-drawer';
-  w.innerHTML = `<div class="dz2-dr-bg" data-drx></div><aside class="dz2-dr" role="dialog" aria-label="${esc(d.t)}"><header><div><h3>${esc(d.t)}</h3><p>${rows.length} ${rows.length === 1 ? 'شراكة' : 'شراكات'} ضمن النطاق الحالي</p></div><button class="icon-btn" data-drx aria-label="إغلاق">${icon('x')}</button></header>
+  w.innerHTML = `<div class="dz2-dr-bg" data-drx></div><aside class="dz2-dr" role="dialog" aria-label="${esc(d.t)}"><header><div><h3>${esc(d.t)}</h3><p>${plural(rows.length, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة')} ضمن النطاق الحالي</p></div><button class="icon-btn" data-drx aria-label="إغلاق">${icon('x')}</button></header>
     <div class="dz2-dr-list">${rows.length ? rows.map((p) => { const dl = daysLeft(p); return `<a class="dz2-dr-it" href="#/partnerships/${p.id}"><span class="grow"><b>${esc(partnerName(p))} ${demoTag(p)}</b><small><span class="mono">${esc(p.code || '')}</span>${p.endDate ? ` · ينتهي ${fmtDate(p.endDate, 'short')}` : ''}</small></span>${statusChip(p)}${dl !== null && dl >= 0 ? `<span class="dz-days ${dl <= D.settings.expiryDays ? 'warn' : ''}">${dl} يومًا</span>` : ''}</a>`; }).join('') : '<div class="empty-chart">لا توجد سجلات.</div>'}</div>
     <footer><a class="btn primary" href="${d.href || '#/partnerships' + filtersToQuery({ ...App.dashF, ...d.q })}" data-drgo>${icon('layers')} فتح في سجل الشراكات</a><button class="btn ghost" data-drx type="button">إغلاق</button></footer></aside>`;
   document.body.appendChild(w);
@@ -21965,7 +21974,7 @@ function dz2Body(list, filtered, animate) {
   const pv = m.props.filter((x) => x.status !== 'draft');
   const nSecs = Object.keys(m.partnersBy).length;
   const near = m.soon[0] || m.nd.filter((p) => p.endDate && parseDate(p.endDate) >= today()).sort((a, b) => (a.endDate < b.endDate ? -1 : 1))[0];
-  const narr = `${filtered ? 'ضمن الفلاتر المختارة، ' : ''}تضم المحفظة ${m.nd.length} ${m.nd.length === 1 ? 'شراكة' : 'شراكة'} مع ${m.nPartners} جهة${near ? `، وأقرب انتهاء لشراكة سارية مع «${esc(partnerName(near))}» في ${fmtDate(near.endDate)}` : ''}.${m.inProc.length ? ` وتعمل إدارة الشراكات على ${m.inProc.length} ${m.inProc.length === 1 ? 'مقترح' : 'مقترحات'} من الإدارات.` : ''}`;
+  const narr = `${filtered ? 'ضمن الفلاتر المختارة، ' : ''}تضم المحفظة ${plural(m.nd.length, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة')} مع ${m.nPartners} جهة${near ? `، وأقرب انتهاء لشراكة سارية مع «${esc(partnerName(near))}» في ${fmtDate(near.endDate)}` : ''}.${m.inProc.length ? ` وتعمل إدارة الشراكات على ${plural(m.inProc.length, 'مقترح واحد', 'مقترحان', 'مقترحات', 'مقترحًا')} من الإدارات.` : ''}`;
   const cu = (v, k, fmt = 'int') => `<b class="cu" data-v="${v}" data-ck="dz:${k}" data-fmt="${fmt}">${cuFmt(v, fmt)}</b>`;
   const cell = (o) => `<button type="button" class="dz-kpi dz2-kpi dz3-cell ${o.tone || ''}" data-drawer="${o.dr}"><span class="dz3-cl">${o.l}</span><span class="dz3-cv">${cu(o.v, o.k, o.fmt)}</span>${o.bar != null ? `<span class="dz3-cbar" aria-hidden="true"><i style="width:${Math.min(100, o.bar)}%"></i></span>` : ''}<span class="dz3-cs">${o.s}</span></button>`;
   const panel = (cls, title, sub, inner, extra = '', attrs = '') => `<section class="dz3-p ${cls}" ${attrs}><header><div><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}</div>${extra}</header>${inner}</section>`;
@@ -22019,8 +22028,8 @@ function dz2Body(list, filtered, animate) {
     <div class="dz3-deep">
       <section class="dz3-dc c8 k-dist"><header><h3>أين تتركز الشراكات</h3><p>مساحة كل خانة بحجم عدد الشراكات فيها. اضغط أي خانة لتصفية اللوحة</p></header>${treemapHTML(m.nd, App.dashDim || 'sector')}</section>
       <section class="dz3-dc c4 k-own"><header><h3>فريق المتابعة</h3><p>الحلقة: السارية، والذهبي ما يقترب من الانتهاء</p></header>${ownerRingsHTML(m.nd)}</section>
-      <section class="dz3-dc c7 k-exp"><header><h3>العد التنازلي للاستحقاقات</h3><p>${exp.length ? `${exp.length} ${exp.length === 1 ? 'شراكة تنتهي' : 'شراكات تنتهي'} قبل ${fmtDate(isoDate(y1))}، والحلقة تمثل ما تبقى من السنة` : 'خلال 12 شهرًا القادمة'}</p></header>${countdownHTML(exp)}</section>
-      <section class="dz3-dc c5 k-prop"><header><h3>رحلة مقترحات الإدارات</h3><p>${pv.length} ${pv.length === 1 ? 'مقترح' : 'مقترحات'}، وحجم الدائرة بعدد المقترحات في المرحلة. لا تتأثر بفلاتر الشراكات</p></header>${proposalFlowHTML(pv)}</section>
+      <section class="dz3-dc c7 k-exp"><header><h3>العد التنازلي للاستحقاقات</h3><p>${exp.length ? `${plural(exp.length, 'شراكة واحدة تنتهي', 'شراكتان تنتهيان', 'شراكات تنتهي', 'شراكة تنتهي')} قبل ${fmtDate(isoDate(y1))}، والحلقة تمثل ما تبقى من السنة` : 'خلال 12 شهرًا القادمة'}</p></header>${countdownHTML(exp)}</section>
+      <section class="dz3-dc c5 k-prop"><header><h3>رحلة مقترحات الإدارات</h3><p>${plural(pv.length, 'مقترح واحد', 'مقترحان', 'مقترحات', 'مقترحًا')}، وحجم الدائرة بعدد المقترحات في المرحلة. لا تتأثر بفلاتر الشراكات</p></header>${proposalFlowHTML(pv)}</section>
       <section class="dz3-dc c12 k-qual"><header><div><h3>خريطة اكتمال البيانات</h3><p>كل صف حقل من ملف الحصر وكل نقطة شراكة. اضغط النقطة لفتح الشراكة، أو اسم الحقل لفتح ما ينقصه</p></div><b class="dz-score">${cu(m.score, 'score2', 'pct')}</b></header>${qualityMatrixHTML(m.nd)}</section>
     </div>`;
 }
@@ -22074,9 +22083,9 @@ function ownerRingsHTML(nd) {
     const ps = nd.filter((p) => FILTER_DIMS.owner.get(p).includes(r.k));
     const a = ps.filter((p) => ['active', 'soon'].includes(pStatus(p))).length, s = ps.filter((p) => pStatus(p) === 'soon').length;
     const la = (a - s) / r.n * C, ls = s / r.n * C;
-    return `<button type="button" class="rg-c ${(App.dashF.owner || []).includes(r.k) ? 'sel' : ''}" data-cf="owner|${esc(r.k)}" ${tipAttr(`<b>${esc(r.label)}</b><br>${r.n} شراكات، منها ${a} سارية${s ? ` و${s} تنتهي قريبًا` : ''}<br><small>اضغط لتصفية اللوحة</small>`)}>
+    return `<button type="button" class="rg-c ${(App.dashF.owner || []).includes(r.k) ? 'sel' : ''}" data-cf="owner|${esc(r.k)}" ${tipAttr(`<b>${esc(r.label)}</b><br>${plural(r.n, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة')}، منها ${a} سارية${s ? ` و${s} تنتهي قريبًا` : ''}<br><small>اضغط لتصفية اللوحة</small>`)}>
       <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${R}" class="rg-tr"/><circle cx="32" cy="32" r="${R}" class="rg-a" stroke-dasharray="${la.toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 32 32)"/><circle cx="32" cy="32" r="${R}" class="rg-s" stroke-dasharray="${ls.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-la).toFixed(2)}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle">${esc(initials(r.label))}</text></svg>
-      <span class="rg-t"><b>${esc(r.label)}</b><small>${r.n} ${r.n === 1 ? 'شراكة' : r.n === 2 ? 'شراكتان' : 'شراكات'}، ${a} سارية</small></span></button>`;
+      <span class="rg-t"><b>${esc(r.label)}</b><small>${plural(r.n, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة')}، ${a} سارية</small></span></button>`;
   }).join('')}</div>`;
 }
 function countdownHTML(exp) {
@@ -22098,7 +22107,7 @@ function proposalFlowHTML(pv) {
   const rej = n('rejected'), decided = pv.filter((x) => ['accepted', 'converted', 'rejected'].includes(x.status)).length, ok = n('accepted') + n('converted');
   return `<div class="dz-funnel pf">${ST.map(([s, l], i) => `<a class="dz-fr pf-s ${n(s) ? '' : 'z'} pf-${s}" href="#/proposals?status=${s}" style="--sz:${sz(n(s))}px" ${tipAttr(`${l}: ${n(s)}<br><small>اضغط لفتح المقترحات</small>`)}><span class="pf-node"><b>${n(s)}</b></span><span class="pf-l">${l}</span></a>`).join('')}
     <a class="dz-fr pf-s pf-rej ${rej ? '' : 'z'}" href="#/proposals?status=rejected" style="--sz:${sz(rej)}px" ${tipAttr(`غير مقبول: ${rej}`)}><span class="pf-node"><b>${rej}</b></span><span class="pf-l">غير مقبول</span></a></div>
-    ${decided ? `<p class="pf-rate">نسبة القبول <b>${Math.round(ok / decided * 100)}%</b> من ${decided} ${decided === 1 ? 'مقترح' : 'مقترحات'} حُسم أمرها</p>` : ''}`;
+    ${decided ? `<p class="pf-rate">نسبة القبول <b>${Math.round(ok / decided * 100)}%</b> من ${plural(decided, 'مقترح واحد', 'مقترحان', 'مقترحات', 'مقترحًا')} حُسم أمرها</p>` : ''}`;
 }
 function qualityMatrixHTML(nd) {
   const ps = nd.slice().sort((a, b) => missingFields(b).length - missingFields(a).length).slice(0, 30);
@@ -22157,7 +22166,7 @@ function valueData(nd) {
   const ev = live.map((p) => ({ p, e: lastEval(p) })).filter((x) => x.e && x.e.score !== null);
   const avg = ev.length ? Math.round(ev.reduce((t, x) => t + x.e.score, 0) / ev.length) : null;
   const by = (f, opts) => { const m = {}; nd.forEach((p) => { const k = f(p) || 'غير محدد'; m[k] = (m[k] || 0) + 1; }); return [...opts, 'غير محدد'].filter((k) => m[k]).map((k) => ({ k, n: m[k] })).concat(Object.keys(m).filter((k) => ![...opts, 'غير محدد'].includes(k)).map((k) => ({ k, n: m[k] }))); };
-  const F = nd.map((p) => p.finance || {});
+  const F = live.map((p) => p.finance || {}); /* القيمة المالية تُحتسب من الشراكات الموقّعة فقط — التزامات قائمة، لا مسودات */
   const sum = (k) => F.reduce((t, f) => t + (+f[k] || 0), 0);
   const fin = { partner: sum('partnerSar'), muroj: sum('murojSar'), inkind: sum('inkindSar'), spent: sum('spentSar') };
   fin.total = fin.partner + fin.muroj + fin.inkind;
@@ -22323,7 +22332,7 @@ function obLead(list) {
   const m = dashMetrics(list), P = wfPipeline(list);
   const b = (x) => `<b>${x}</b>`;
   if (!m.nd.length) return 'لا توجد شراكات ضمن هذا النطاق. وسّع الفلاتر أو أعد تعيينها.';
-  return `${b(m.act)} ${m.act === 1 ? 'شراكة سارية' : 'شراكة سارية'} من ${b(m.nd.length)} مع ${b(m.nPartners)} جهة${m.soon.length ? `، و${b(m.soon.length)} ${m.soon.length === 1 ? 'تنتهي' : 'تنتهي'} خلال ${D.settings.expiryDays} يومًا` : ''}${P.items.length ? `، و${b(P.items.length)} طلبًا ومذكرة تتحرك في المسار المعتمد` : ''}.`;
+  return `${b(m.act)} ${m.act >= 3 && m.act <= 10 ? 'شراكات سارية' : 'شراكة سارية'} من ${b(m.nd.length)} مع ${b(m.nPartners)} ${m.nPartners >= 3 && m.nPartners <= 10 ? 'جهات' : 'جهة'}${m.soon.length ? `، و${b(m.soon.length)} ${m.soon.length === 2 ? 'تنتهيان' : 'تنتهي'} خلال ${D.settings.expiryDays} يومًا` : ''}${P.items.length ? `، و${b(P.items.length)} طلبًا ومذكرة تتحرك في المسار المعتمد` : ''}.`;
 }
 
 /* — الجسم — */
@@ -22402,7 +22411,7 @@ function obRings(all, list) {
     arcs += `<path d="M${ax} ${ay} A${R1 + 20} ${R1 + 20} 0 ${large} 1 ${bx} ${by}" class="ob-sarc ${secOn ? 'on' : ''}"/>`;
     const [lx, ly] = pt(R1 + 40, am);
     const anchor = Math.abs(Math.cos(am)) < 0.25 ? 'middle' : Math.cos(am) > 0 ? 'start' : 'end';
-    labels += `<g class="ob-slab ${secOn ? 'on' : ''}" data-cf="sector|${esc(s)}" role="button" tabindex="0" ${tipAttr(`تصفية اللوحة بالقطاع <b>${esc(s)}</b>`)}><text x="${lx}" y="${(+ly + 4).toFixed(1)}" text-anchor="${anchor}">${esc(s)}</text><text x="${lx}" y="${(+ly + 20).toFixed(1)}" text-anchor="${anchor}" class="n">${plural(groups[s].length, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة')}</text></g>`;
+    labels += `<g class="ob-slab ${secOn ? 'on' : ''}" data-cf="sector|${esc(s)}" role="button" tabindex="0" ${tipAttr(`تصفية اللوحة بالقطاع <b>${esc(s)}</b>`)}><text x="${lx}" y="${(+ly + 4).toFixed(1)}" text-anchor="${anchor}">${esc(s)}</text><text x="${lx}" y="${(+ly + 20).toFixed(1)}" text-anchor="${anchor}" class="n">${(() => { const tot = all.filter((p) => !p.isDraft && (pSector(p) || 'غير محدد') === s).length; return tot > groups[s].length ? `${nf(groups[s].length)} من ${plural(tot, 'شراكة واحدة', 'شراكتين', 'شراكات', 'شراكة')} مرسومة` : plural(tot, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة'); })()}</text></g>`;
     a += step * GAP;
   });
   let years = '';
@@ -22413,7 +22422,8 @@ function obRings(all, list) {
     if (y < y1 && (y - y0) % yEvery === 0 && Math.abs(rr(new Date(y, 6, 1)) - rT) > 16) { const rm = rr(new Date(y, 6, 1)); years += `<text x="${C}" y="${(C - rm + 4).toFixed(1)}" class="ob-yl" text-anchor="middle">${y}</text>`; }
   }
   const actN = list.filter((p) => !p.isDraft && ['active', 'soon'].includes(pStatus(p))).length;
-  const legend = ['active', 'soon', 'upcoming', 'sign', 'prep', 'ended'].filter((k) => items.some((p) => pStatus(p) === k)).map((k) => `<button type="button" class="${(App.dashF.status || []).includes(k) ? 'on' : ''}" data-cf="status|${k}"><i style="background:${ST_VAR(k)}"></i>${esc(statusLabel(k))}<b>${items.filter((p) => pStatus(p) === k).length}</b></button>`).join('');
+  const ndAll = all.filter((p) => !p.isDraft); /* الأرقام بجانب كل حالة تشمل كل الشراكات، حتى غير المرسومة لنقص تواريخها — لتطابق بقية اللوحة */
+  const legend = ['active', 'soon', 'upcoming', 'sign', 'prep', 'hold', 'ended', 'nodates'].filter((k) => ndAll.some((p) => pStatus(p) === k)).map((k) => `<button type="button" class="${(App.dashF.status || []).includes(k) ? 'on' : ''}" data-cf="status|${k}"><i style="background:${ST_VAR(k)}"></i>${esc(statusLabel(k))}<b>${ndAll.filter((p) => pStatus(p) === k).length}</b></button>`).join('');
   return `<div class="ob-rings" data-tour="dash-evolution-hero">
     <header class="ob-rh"><h2>${icon('leaf')} المسار الزمني للشراكات</h2></header>
     <svg viewBox="-70 -6 ${C * 2 + 140} ${C * 2 + 12}" class="ob-svg" data-t0="${T0}" data-t1="${T1}" data-r0="${R0}" data-r1="${R1}" data-c="${C}" role="img" aria-label="حلقات المحفظة: ${items.length} شراكة من ${y0} إلى ${y1}">
@@ -22431,8 +22441,8 @@ function obRings(all, list) {
       ${labels}
     </svg>
     <div class="ob-time no-print"><span class="ob-time-l">${icon('history')} عرض في تاريخ سابق</span><input type="range" min="${T0}" max="${T1 - 86400000}" step="86400000" value="${t.getTime()}" aria-label="اختر تاريخًا لعرض الشراكات السارية فيه"><output id="obTimeOut">اليوم</output><button type="button" class="linkbtn" data-obnow hidden>العودة إلى اليوم</button></div>
-    <div class="ob-lg">${legend}${undated.length ? `<span class="ob-und2" title="شراكات لم تُسجَّل لها تواريخ بدء وانتهاء بعد، فلا يمكن رسمها على الحلقات"><i></i>بلا تواريخ<b>${undated.length}</b></span>` : ''}
-      <span class="ob-tot">= <b>${items.length + undated.length}</b> شراكة${undated.length ? ` <small>(${items.length} على الحلقات + ${undated.length} بلا تواريخ)</small>` : ''}</span>
+    <div class="ob-lg">${legend}
+      <span class="ob-tot">= <b>${items.length + undated.length}</b> شراكة${undated.length ? ` <small title="تُرسم على الحلقات الشراكات التي لها تاريخا بدء وانتهاء">(${items.length} مرسومة على الحلقات · ${undated.length} بلا تاريخَي بدء وانتهاء)</small>` : ''}</span>
       ${obTargets().length ? `<a class="ob-tgt" href="#/partners?kind=target" title="جهات مدرجة في ملف الحصر كمستهدفة ولم تبدأ معها شراكة بعد">${icon('flag')} ${obTargets().length} جهة مستهدفة بلا شراكة بعد</a>` : ''}</div>
   </div>`;
 }
@@ -22527,12 +22537,12 @@ function obMosaic(nd) {
   const g = {}; nd.forEach((p) => { const s = pSector(p) || 'غير محدد'; (g[s] = g[s] || []).push(p); });
   const order = [...secs.filter((s) => g[s]), ...Object.keys(g).filter((s) => !secs.includes(s))].sort((a, b) => g[b].length - g[a].length);
   const rank = (p) => STATUS_ORDER.indexOf(pStatus(p));
-  const ST = ['active', 'soon', 'upcoming', 'sign', 'prep', 'ended'];
+  const ST = ['active', 'soon', 'upcoming', 'sign', 'prep', 'hold', 'ended', 'nodates'];
   const stl = ST.filter((k) => nd.some((p) => pStatus(p) === k));
   const max = Math.max(1, ...order.map((s) => g[s].length));
   const strat = nd.filter((p) => p.ptype && p.ptype.includes('استراتيجي')).length;
   return `<section class="ob-card ob-mosaic ob-mz3 v-${obMzView()}" id="obMap" data-tour="dash-status">
-    <header class="ob-sh"><div><h2>${icon('grid')} خريطة الشركاء</h2><p>${nd.length} شراكة في ${order.length} ${order.length === 1 ? 'قطاع' : 'قطاعات'}${strat ? ` · ${strat} شريك استراتيجي ${icon('star')}` : ''}. اضغط القطاع لتصفية اللوحة.</p></div>
+    <header class="ob-sh"><div><h2>${icon('grid')} خريطة الشركاء</h2><p>${nd.length} شراكة في ${plural(order.length, 'قطاع واحد', 'قطاعان', 'قطاعات', 'قطاعًا')}${strat ? ` · ${plural(strat, 'شراكة استراتيجية واحدة', 'شراكتان استراتيجيتان', 'شراكات استراتيجية', 'شراكة استراتيجية')} ${icon('star')}` : ''}. اضغط القطاع لتصفية اللوحة.</p></div>
       <div class="ob-mzv" role="group" aria-label="طريقة العرض"><button type="button" data-mzv="orbit" class="${obMzView() === 'orbit' ? 'on' : ''}">${icon('globe')} كوكبة</button><button type="button" data-mzv="list" class="${obMzView() === 'list' ? 'on' : ''}">${icon('list')} قائمة</button></div>
       <div class="ob-mzl">${stl.map((k) => `<span><i style="background:${ST_VAR(k)}"></i>${esc(statusLabel(k))} <b>${nd.filter((p) => pStatus(p) === k).length}</b></span>`).join('')}</div></header>
     ${obOrbit(order, g).replace('<!--OBST-->', `<div class="ob-mzl orb-st">${stl.map((k) => `<span><i style="background:${ST_VAR(k)}"></i>${esc(statusLabel(k))} <b>${nd.filter((p) => pStatus(p) === k).length}</b></span>`).join('')}</div>`)}
@@ -25719,9 +25729,7 @@ const nounFor = (n, f) => (n === 1 ? f[0] : n === 2 ? f[1] : n >= 3 && n <= 10 ?
 function liveCounts() {
   const list = livePs(visiblePartnerships({ includeDrafts: false }));
   const st = (k) => list.filter((p) => k.includes(pStatus(p))).length;
-  const linked = new Set(list.map((p) => p.partnerId));
-  const anyLinked = new Set(D.partnerships.map((p) => p.partnerId));
-  const partners = D.partners.filter((pr) => linked.has(pr.id) || (!anyLinked.has(pr.id) && !pr.target && (showDemo() || !pr.demo))).length; // جهة مسجّلة بلا شراكة بعد تُعد فور إضافتها؛ المستهدفة والملغاة شراكاتها لا تُعد // الجهات المستهدفة لا تُعد جهات شريكة
+  const partners = partnerCountOf(list); /* تعريف واحد في كل المنصة: جهة لها شراكة مسجّلة (غير ملغاة) */
   return { active: st(['active', 'soon']), soon: st(['soon']), ended: st(['ended']), partners, total: list.length };
 }
 function heroBeacons() {
@@ -27186,7 +27194,7 @@ function rptSlides() {
   const add = (s) => S.push(s);
   if (rptOn('cover')) {
     const st = ps.map(pStatus);
-    add({ t: 'cover', title: rptVal('rep.title', ps.length === 1 ? `تقرير شراكة ${partnerName(ps[0])}` : 'تقرير الشراكات'), sub: rptVal('rep.sub', `${D.settings.org.dept} — ${D.settings.org.name}`), date: fmtDate(isoDate(now)), stats: [[ps.length, ps.length === 1 ? 'شراكة' : 'شراكات في التقرير'], [st.filter((x) => ['active', 'soon'].includes(x)).length, 'سارية حاليًا'], [new Set(ps.map((p) => p.partnerId)).size, 'جهة شريكة']] });
+    add({ t: 'cover', title: rptVal('rep.title', ps.length === 1 ? `تقرير شراكة ${partnerName(ps[0])}` : 'تقرير الشراكات'), sub: rptVal('rep.sub', `${D.settings.org.dept} — ${D.settings.org.name}`), date: fmtDate(isoDate(now)), stats: [[ps.length, ps.length === 1 ? 'شراكة' : ps.length === 2 ? 'شراكتان في التقرير' : ps.length <= 10 ? 'شراكات في التقرير' : 'شراكة في التقرير'], [st.filter((x) => ['active', 'soon'].includes(x)).length, 'سارية حاليًا'], [new Set(ps.filter((p) => !p.isDraft && p.stage !== 'cancel').map((p) => p.partnerId).filter(Boolean)).size, 'جهة شريكة']] });
   }
   if (rptOn('toc') && ps.length > 1) chunk(ps, 9).forEach((part, i, all) => add({ t: 'toc', kicker: D.settings.org.dept, title: 'فهرس المحتويات' + (all.length > 1 ? ` (${i + 1}/${all.length})` : ''), rows: part, off: i * 9 }));
   if (rptOn('portfolio') && ps.length > 1) add({ t: 'portfolio', kicker: D.settings.org.dept, title: 'لمحة عن المحفظة المختارة', all: ps });
@@ -27211,7 +27219,7 @@ function rptSlides() {
       const st = pStatus(p), dl = daysLeft(p);
       const stPh = { active: 'سارية حاليًا', soon: `سارية وتقترب من الانتهاء`, ended: 'منتهية', upcoming: 'موقّعة ولم يبدأ سريانها بعد', sign: 'بانتظار التوقيع', prep: 'قيد الإعداد', hold: 'معلّقة', cancel: 'ملغاة', nodates: 'دون تواريخ مسجلة' }[st] || statusLabel(st);
       const own = (p.owners || []).join(' و'), dep = (p.departments || []).join('، ');
-      const auto = `شراكة مع ${pr ? pr.name : name}${pSector(p) ? ` (القطاع ${pSector(p)})` : ''}${p.classification ? ` بموجب ${p.classification}` : ''}، وهي ${stPh}.${p.startDate && p.endDate ? ` تمتد من ${fmtDate(p.startDate)} إلى ${fmtDate(p.endDate)}${dl !== null && dl >= 0 ? `، ويتبقى على انتهائها ${dl} يومًا` : ''}.` : ''} تتضمن ${coop.length} ${coop.length === 1 ? 'مجال تعاون' : 'مجالات تعاون'} و${outs.length} ${outs.length === 1 ? 'مخرجًا مستهدفًا' : 'مخرجات مستهدفة'}${own ? `، ويتولى متابعتها ${own} من إدارة الشراكات` : ''}${dep ? ` بالتقاطع مع ${dep}` : ''}.${p.highlight && p.highlight.value ? ` ومن أبرز نتائجها: ${p.highlight.value} ${p.highlight.label || ''}.` : ''}`;
+      const auto = `شراكة مع ${pr ? pr.name : name}${pSector(p) ? ` (القطاع ${pSector(p)})` : ''}${p.classification ? ` بموجب ${p.classification}` : ''}، وهي ${stPh}.${p.startDate && p.endDate ? ` تمتد من ${fmtDate(p.startDate)} إلى ${fmtDate(p.endDate)}${dl !== null && dl >= 0 ? `، ويتبقى على انتهائها ${dl} يومًا` : ''}.` : ''} تتضمن ${plural(coop.length, 'مجال تعاون واحد', 'مجالا تعاون', 'مجالات تعاون', 'مجال تعاون')} و${plural(outs.length, 'مخرج مستهدف واحد', 'مخرجان مستهدفان', 'مخرجات مستهدفة', 'مخرجًا مستهدفًا')}${own ? `، ويتولى متابعتها ${own} من إدارة الشراكات` : ''}${dep ? ` بالتقاطع مع ${dep}` : ''}.${p.highlight && p.highlight.value ? ` ومن أبرز نتائجها: ${p.highlight.value} ${p.highlight.label || ''}.` : ''}`;
       add({ t: 'exec', ...head, p, text: rptVal(`${id}.exec`, auto), top: coop.slice(0, 3).map((it, k) => ({ k, s: rptVal(`${id}.exec.top.${k}`, it.t || it.x) })), coopN: coop.length, outsN: outs.length });
     }
     if (rptOn('overview')) add({ t: 'overview', ...head, p, pr, counts: [[coop.length, 'مجالات التعاون'], [outs.length, 'المخرجات المستهدفة'], [(p.departments || []).length, 'الإدارات المتقاطعة'], [files.length, 'الملفات المرفقة'], [photos.length, 'صور الشراكة']], hlv: rptVal(`${id}.hlv`, (p.highlight && p.highlight.value) || ''), hll: rptVal(`${id}.hll`, (p.highlight && p.highlight.label) || '') });
@@ -27291,12 +27299,14 @@ function specFor(s, i, total) {
       rows.slice(0, maxRows).forEach((r, k) => { const yy = y + 38 + k * 34, lw2 = 170, tw = w - 44 - lw2 - 50; E.push(P.text(x + w - 22 - lw2, yy, lw2, 26, r.l, { size: fitSize(r.l, lw2, 20, 14, 10, 1.2), valign: 'middle', lh: 1.2 }), P.rect(x + 22 + 40, yy + 7, tw, 12, '#E8EEEC', { r: 6 }), P.rect(x + 22 + 40 + tw * (1 - r.n / max), yy + 7, Math.max(8, tw * r.n / max), 12, r.c || color, { r: 6 }), P.text(x + 22, yy, 34, 26, String(r.n), { size: 15, bold: true, align: 'left', valign: 'middle', lh: 1.2 })); });
     };
     const cw = (SW - 2 * MX - 16) / 2;
-    const stRows = ST_ORDER.map((k) => ({ l: statusLabel(k), n: nd.filter((p) => pStatus(p) === k).length, c: STC2(k) })).filter((r) => r.n);
+    const stRows = [...ST_ORDER, 'draft'].map((k) => ({ l: statusLabel(k), n: nd.filter((p) => pStatus(p) === k).length, c: STC2(k) })).filter((r) => r.n);
     const secRows = Object.entries(nd.reduce((m, p) => { const k = pSector(p) || 'غير محدد'; m[k] = (m[k] || 0) + 1; return m; }, {})).map(([l, n]) => ({ l, n }));
     const catRows = Object.entries(nd.reduce((m, p) => { (p.categories && p.categories.length ? p.categories : ['غير مصنّف']).forEach((c) => { m[c] = (m[c] || 0) + 1; }); return m; }, {})).map(([l, n]) => ({ l, n })).sort((a, b) => b.n - a.n);
     const xr = rx(MX, cw);
-    E.push(card(xr, BY, cw, BH)); bars(xr, BY + 18, cw, 'توزيع الحالات', stRows, RC.petrol2, 5); bars(xr, BY + 18 + 38 + 5 * 34 + 24, cw, 'حسب قطاع الجهة', secRows, RC.gold, 4);
-    E.push(card(MX, BY, cw, BH)); bars(MX, BY + 18, cw, 'حسب تصنيف الشراكة', catRows, RC.mint, 5);
+    /* لا يُسقط أي رقم: ما زاد عن عدد الصفوف يُجمع في «أخرى» فيبقى المجموع مطابقًا */
+    const cap = (rows, n, l) => (rows.length <= n ? rows : [...rows.slice(0, n - 1), { l, n: rows.slice(n - 1).reduce((t, r) => t + r.n, 0), c: '#8A9A93' }]);
+    E.push(card(xr, BY, cw, BH)); bars(xr, BY + 18, cw, 'توزيع الحالات', cap(stRows.length > 5 ? stRows.slice().sort((a2, b2) => b2.n - a2.n) : stRows, 5, 'حالات أخرى'), RC.petrol2, 5); bars(xr, BY + 18 + 38 + 5 * 34 + 24, cw, 'حسب قطاع الجهة', cap(secRows.sort((a2, b2) => b2.n - a2.n), 4, 'قطاعات أخرى'), RC.gold, 4);
+    E.push(card(MX, BY, cw, BH)); bars(MX, BY + 18, cw, 'حسب تصنيف الشراكة', cap(catRows, 5, 'تصنيفات أخرى'), RC.mint, 5);
     const t0 = today(), soon = nd.filter((p) => p.endDate && parseDate(p.endDate) >= t0).sort((a, b) => (a.endDate < b.endDate ? -1 : 1)).slice(0, 4);
     const ey = BY + 18 + 38 + 5 * 34 + 24;
     E.push(P.text(MX + 22, ey, cw - 44, 28, 'أقرب الاستحقاقات', { size: 17, bold: true, color: RC.priT, lh: 1.3 }));
@@ -27324,7 +27334,7 @@ function specFor(s, i, total) {
       E.push(P.text(MX + bw + 150, y, W - bw - 150 - 90, rh, g.t, { size: fitSize(g.t, W - bw - 240, rh - 16, 16, 11, 1.35), bold: true, color: on ? RC.ink : RC.mut, valign: 'middle', lh: 1.35 }));
       E.push(P.rect(MX + 130, y + rh / 2 - 6, bw, 12, RC.track, { r: 6 }));
       if (on) E.push(P.rect(MX + 130 + bw * (1 - g.ps.length / maxG), y + rh / 2 - 6, Math.max(10, bw * g.ps.length / maxG), 12, RC.petrol2, { r: 6 }));
-      E.push(P.text(MX + 18, y, 104, rh, on ? `${g.ps.length} ${g.ps.length === 1 ? 'شراكة' : 'شراكات'}\n${gi}/${g.inits.length} مبادرات` : 'فجوة\nبلا شراكات', { size: 14, bold: true, color: on ? RC.priT : RC.clay, align: 'left', valign: 'middle', lh: 1.4, firstBold: true }));
+      E.push(P.text(MX + 18, y, 104, rh, on ? `${plural(g.ps.length, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة')}\n${gi}/${g.inits.length} مبادرات` : 'فجوة\nبلا شراكات', { size: 14, bold: true, color: on ? RC.priT : RC.clay, align: 'left', valign: 'middle', lh: 1.4, firstBold: true }));
     });
     return frame(E, s, s.title, i, total);
   }
@@ -27434,7 +27444,7 @@ function specFor(s, i, total) {
   }
   if (s.t === 'summary') {
     const st = s.all.map(pStatus);
-    const stats = [[s.all.length, 'شراكة'], [st.filter((x) => ['active', 'soon'].includes(x)).length, 'سارية'], [st.filter((x) => x === 'soon').length, 'تنتهي قريبًا'], [st.filter((x) => x === 'ended').length, 'منتهية'], [new Set(s.all.map((p) => p.partnerId)).size, 'جهة شريكة']];
+    const stats = [[s.all.length, 'شراكة'], [st.filter((x) => ['active', 'soon'].includes(x)).length, 'سارية'], [st.filter((x) => x === 'soon').length, 'تنتهي قريبًا'], [st.filter((x) => x === 'ended').length, 'منتهية'], [new Set(s.all.filter((p) => !p.isDraft && p.stage !== 'cancel').map((p) => p.partnerId).filter(Boolean)).size, 'جهة شريكة']];
     const tw = (SW - 2 * MX - 4 * 14) / 5;
     stats.forEach(([n, l], k) => { const x = rx(MX + k * (tw + 14), tw); E.push(card(x, BY, tw, 84), P.text(x + 18, BY + 10, tw - 36, 42, String(n), { size: 32, bold: true, color: RC.priT, lh: 1.25 }), P.text(x + 18, BY + 52, tw - 36, 22, l, { size: 14, color: RC.mut, lh: 1.3 })); });
     const cols = [['الجهة', 420], ['تصنيف المذكرة', 170], ['الحالة', 140], ['البدء', 140], ['الانتهاء', 140], ['المتبقي', SW - 2 * MX - 1010]];
@@ -27570,7 +27580,7 @@ function specFor(s, i, total) {
       const col = k % 2, row = Math.floor(k / 2), x = rx(MX + col * (cw + gap), cw), y = BY + row * (ch + gap);
       E.push(card(x, y, cw, ch), P.text(x + 72, y + 16, cw - 94, 28, cat, { size: 18, bold: true, color: RC.priT, lh: 1.3 }), ...badge(x + 22, y + 12, 38, list.length, RC.goldBg, '#7A5715'));
       list.slice(0, 4).forEach((a, j) => { const yy = y + 58 + j * 40; E.push(P.rect(x + 22, yy, cw - 44, 34, RC.page, { r: 8 }), P.text(x + 170, yy, cw - 206, 34, a.name, { size: fitSize(a.name, cw - 206, 18, 14, 10, 1.2), bold: true, valign: 'middle', lh: 1.2 }), P.text(x + 34, yy, 128, 34, `${fmtDate(a.addedAt || a.at, 'short')} · ${fmtSize(a.size || 0)}`, { size: 11, color: RC.mut, align: 'left', valign: 'middle', lh: 1.2 })); });
-      if (list.length > 4) E.push(P.text(x + 22, y + ch - 28, cw - 44, 20, `و${list.length - 4} ملفات أخرى`, { size: 12, color: RC.mut, lh: 1.3 }));
+      if (list.length > 4) E.push(P.text(x + 22, y + ch - 28, cw - 44, 20, `و${plural(list.length - 4, 'ملف آخر', 'ملفان آخران', 'ملفات أخرى', 'ملفًا آخر')}`, { size: 12, color: RC.mut, lh: 1.3 }));
     });
     return frame(E, s, s.title, i, total);
   }
@@ -27668,17 +27678,17 @@ function renderReports(el, r) {
     const cb = $('[data-rall]', el); cb.checked = !!allOn; cb.indeterminate = !allOn && someOn;
     $('#rpAllL', el).textContent = `تحديد الكل (${L_.length})`;
     $('#rpCount', el).textContent = `محدد ${RPT.ids.length} من ${base().length}`;
-    $('#rpPDl', el).textContent = RPT.ids.length ? (RPT.ids.length === 1 ? partnerName(D.partnerships.find((p) => p.id === RPT.ids[0])) : `${RPT.ids.length} شراكات محددة`) : 'اختر الشراكات…';
+    $('#rpPDl', el).textContent = RPT.ids.length ? (RPT.ids.length === 1 ? partnerName(D.partnerships.find((p) => p.id === RPT.ids[0])) : `${plural(RPT.ids.length, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة')} محددة`) : 'اختر الشراكات…';
     $('#rpChips', el).innerHTML = RPT.ids.slice(0, 12).map((id) => { const p = D.partnerships.find((x) => x.id === id); return p ? `<span class="rp-chip">${esc(partnerName(p))}<button type="button" data-rx="${id}" title="إزالة" aria-label="إزالة">${icon('x')}</button></span>` : ''; }).join('') + (RPT.ids.length > 12 ? `<span class="rp-chip more">+${RPT.ids.length - 12}</span>` : '');
   };
   const drawDD = () => {
     const avail = RPT_SECTIONS.filter((s) => !s.internal || can('view.internal'));
-    $('#rpDDl', el).textContent = `${avail.filter((s) => RPT.sections.includes(s.k)).length} من ${avail.length} مكونات`;
+    $('#rpDDl', el).textContent = `${avail.filter((s) => RPT.sections.includes(s.k)).length} من ${plural(avail.length, 'مكوّن واحد', 'مكوّنان', 'مكونات', 'مكوّنًا')}`;
     $('#rpDDm', el).innerHTML = `<div class="rp-ddh"><button class="linkbtn" data-rsall type="button">تحديد الكل</button><button class="linkbtn" data-rsnone type="button">إلغاء الكل</button></div>` + ['التقرير', 'الشراكة'].map((g) => `<div class="rp-ddg">${g === 'التقرير' ? 'على مستوى التقرير' : 'لكل شراكة'}</div>${avail.filter((s) => s.g === g).map((s) => `<label class="rp-ddo"><input type="checkbox" data-rsec="${s.k}" ${RPT.sections.includes(s.k) ? 'checked' : ''}><span>${esc(s.l)}</span></label>`).join('')}`).join('');
   };
   const drawPicks = () => {
     $('#rxPresets', el).innerHTML = `<a class="rx-kind mk mk-entry" href="#/reports/marketing"><span class="rk-art" aria-hidden="true">${MK_RINGS}<b>${nf(liveCounts().partners)}</b></span><span class="rk-b"><b>${icon('play')}العرض المرئي</b><span class="rk-d">عرض سينمائي متحرك يحكي قصة الشراكات وأثرها بالصور والأرقام، لكل الشراكات أو لشراكة واحدة.</span><small class="rk-n">للشركاء والجمهور والمناسبات · عرض بملء الشاشة وتنزيل فيديو</small></span><span class="rk-go">افتح ${icon('chevL')}</span></a>`
-      + RPT_PRESETS.map((pr) => { const on = rptPresetOn(pr), n = (pr.secs || RPT_SECTIONS.map((s) => s.k)).length; return `<button type="button" class="rx-kind ${pr.k} ${on ? 'on' : ''}" data-rpreset="${pr.k}"><span class="rk-art a-${pr.k}" aria-hidden="true"><i></i><i></i><i></i></span><span class="rk-b"><b>${icon(pr.ic)}${esc(pr.t)}</b><span class="rk-d">${esc(pr.d)}</span><small class="rk-n">${esc(pr.who)} · ${esc(pr.use)} · ${n} مكونات</small></span>${on ? `<span class="rx-on">${icon('check')}</span>` : ''}</button>`; }).join('');
+      + RPT_PRESETS.map((pr) => { const on = rptPresetOn(pr), n = (pr.secs || RPT_SECTIONS.map((s) => s.k)).length; return `<button type="button" class="rx-kind ${pr.k} ${on ? 'on' : ''}" data-rpreset="${pr.k}"><span class="rk-art a-${pr.k}" aria-hidden="true"><i></i><i></i><i></i></span><span class="rk-b"><b>${icon(pr.ic)}${esc(pr.t)}</b><span class="rk-d">${esc(pr.d)}</span><small class="rk-n">${esc(pr.who)} · ${esc(pr.use)} · ${plural(n, 'مكوّن واحد', 'مكوّنان', 'مكونات', 'مكوّنًا')}</small></span>${on ? `<span class="rx-on">${icon('check')}</span>` : ''}</button>`; }).join('');
     const all = base();
     $('#rxQuick', el).innerHTML = RPT_QUICK.map(([k, l, f]) => { const ids = all.filter(f).map((p) => p.id); const on = ids.length && ids.length === RPT.ids.length && ids.every((id) => RPT.ids.includes(id)); return `<button type="button" class="rx-q ${on ? 'on' : ''}" data-rquick="${k}" ${ids.length ? '' : 'disabled'}><b>${ids.length}</b><span>${esc(l)}</span></button>`; }).join('') + `<span class="rx-q-note">${RPT.ids.length ? `محدد الآن: <b>${RPT.ids.length}</b>` : 'لم تُحدَّد شراكات بعد'}</span>`;
   };
@@ -27723,7 +27733,7 @@ function renderReports(el, r) {
   el.addEventListener('keydown', (e) => { const t = e.target.closest && e.target.closest('[data-ek]'); if (t && e.key === 'Enter' && /^(rep\.|.*\.(name|hlv|hll|tag|quote)$)/.test(t.dataset.ek)) e.preventDefault(); });
   el.addEventListener('click', async (e) => {
     const pre = e.target.closest('[data-rpreset]');
-    if (pre) { const P_ = RPT_PRESETS.find((x) => x.k === pre.dataset.rpreset); RPT.sections = (P_.secs || RPT_SECTIONS.map((s) => s.k)).slice(); drawDD(); drawPreview(); toast(`قالب «${P_.t}»: ${RPT.sections.length} مكونات`); return; }
+    if (pre) { const P_ = RPT_PRESETS.find((x) => x.k === pre.dataset.rpreset); RPT.sections = (P_.secs || RPT_SECTIONS.map((s) => s.k)).slice(); drawDD(); drawPreview(); toast(`قالب «${P_.t}»: ${plural(RPT.sections.length, 'مكوّن واحد', 'مكوّنان', 'مكونات', 'مكوّنًا')}`); return; }
     const qk = e.target.closest('[data-rquick]');
     if (qk) { const f = RPT_QUICK.find((x) => x[0] === qk.dataset.rquick)[2]; RPT.ids = base().filter(f).map((p) => p.id); drawList(); drawPreview(); return; }
     if (e.target.closest('[data-rpptx2]')) { const b0 = $('[data-rpptx]', el); if (b0) b0.click(); return; }
@@ -27914,10 +27924,10 @@ function mkData() {
   const sectors = Object.entries(secCount).filter(([k]) => k !== 'غير محدد').sort((a, b) => b[1] - a[1]);
   const years = {}; L_.forEach((p) => { const d = parseDate(p.startDate); if (d) years[d.getFullYear()] = (years[d.getFullYear()] || 0) + 1; });
   const yKeys = Object.keys(years).map(Number).sort((a, b) => a - b);
-  const prof = L_.map((p) => ({ p, P: pProfile(p) }));
+  const prof = signed.map((p) => ({ p, P: pProfile(p) })); /* القيمة المالية: الموقّعة فقط */
   const value = prof.reduce((t, x) => t + (x.P.total || 0), 0);
   const fin = prof.reduce((o, { P }) => { o.partner += +P.fin.partnerSar || 0; o.muroj += +P.fin.murojSar || 0; o.inkind += +P.fin.inkindSar || 0; return o; }, { partner: 0, muroj: 0, inkind: 0 });
-  const outputs = L_.flatMap((p) => richItems(p.outputs).map((x) => ({ p, t: trimP((x.title ? x.title + ': ' : '') + x.text) }))).filter((x) => x.t);
+  const outputs = signed.flatMap((p) => richItems(p.outputs).map((x) => ({ p, t: trimP((x.title ? x.title + ': ' : '') + x.text) }))).filter((x) => x.t);
   const impacts = L_.map((p) => ({ p, t: trimP(firstItem(p.expectedImpact) || '') })).filter((x) => x.t);
   const evs = prof.filter((x) => x.P.ev && x.P.ev.score !== null).map((x) => ({ p: x.p, s: x.P.ev.score }));
   const avgEv = evs.length ? Math.round(evs.reduce((t, x) => t + x.s, 0) / evs.length) : null;
@@ -27935,7 +27945,7 @@ function mkData() {
   ['asset:waqf-saitah-signing', 'asset:border-guard-signing'].forEach((a) => add(a, 'توقيع شراكة'));
   const props = visibleProposals().filter((x) => ['submitted', 'review', 'info', 'accepted'].includes(x.status) && (showDemo() || !x.demo));
   const pipe = visiblePartnerships().filter((p) => !p.isDraft && ['prep', 'sign'].includes(p.stage) && (showDemo() || !p.demo));
-  const soon = act.filter((p) => pStatus(p) === 'soon');
+  const soon = act.filter((p) => pStatus(p) === 'soon').sort((a, b) => (daysLeft(a) ?? 1e9) - (daysLeft(b) ?? 1e9)); /* الأقرب انتهاءً أولًا */
   const first = [...signed].filter((p) => p.startDate).sort((a, b) => (a.startDate < b.startDate ? -1 : 1))[0];
   const latest = [...signed].filter((p) => p.startDate).sort((a, b) => (a.startDate > b.startDate ? -1 : 1))[0];
   return { sc, L: L_, signed, act, partners, sectors, years, yKeys, value, fin, outputs, impacts, evs, avgEv, depts, goals, vTypes, activated, stars, stories, photos, props, pipe, soon, first, latest, org: D.settings.org };
@@ -27973,7 +27983,7 @@ function mxEmblem(X) {
     ${arcs}${labels}
     <text x="${cx}" y="${cy + 6}" text-anchor="middle" class="em-big">${nf(X.signed.length || X.L.length)}</text>
     <text x="${cx}" y="${cy + 44}" text-anchor="middle" class="em-cap">${X.signed.length ? 'شراكة موقّعة' : 'شراكة'}</text>
-    <text x="${cx}" y="${cy + 70}" text-anchor="middle" class="em-cap2">${nf(X.partners.length)} جهة · ${nf(secs.length)} قطاعات</text></svg>`;
+    <text x="${cx}" y="${cy + 70}" text-anchor="middle" class="em-cap2">${nf(X.partners.length)} جهة · ${plural(secs.length, 'قطاع واحد', 'قطاعان', 'قطاعات', 'قطاعًا')}</text></svg>`;
 }
 function mxTree(X) {
   const secs = (X.sectors.length ? X.sectors : [['الشراكات', X.L.length]]).slice(0, 6);
@@ -28246,7 +28256,7 @@ function mkSlides() {
     <div class="mx-seed-t">
       <span class="mx-mast">${esc(org.name)} · تقرير الأثر ${yr}</span>
       <h1 class="mx-title"><span>${mkE('cover.t1', 'تقرير الشراكات')}</span> <em>${mkE('cover.t2', 'والأثر')}</em></h1>
-      <p>${mkE('cover.s', `${X.signed.length} شراكة موقّعة مع ${X.partners.length} جهة في ${plural(X.sectors.length, 'قطاع واحد', 'قطاعين', 'قطاعات', 'قطاعًا')}.${MK.cover === 'tree' ? ' كل ورقة في الشكل تمثّل شراكة.' : ''}`)}</p>
+      <p>${mkE('cover.s', `${X.partners.length} جهة شريكة في ${plural(X.sectors.length, 'قطاع واحد', 'قطاعين', 'قطاعات', 'قطاعًا')}، و${plural(X.signed.length, 'شراكة موقّعة واحدة', 'شراكتان موقّعتان', 'شراكات موقّعة', 'شراكة موقّعة')}.${MK.cover === 'tree' ? ' كل ورقة في الشكل تمثّل شراكة.' : ''}`)}</p>
       ${MK.cover === 'tree' ? '<div class="mx-key"><span><i class="a"></i>سارية</span><span><i class="g"></i>ذهبية</span><span><i class="u"></i>قادمة أو قيد الإعداد</span><span><i class="e"></i>منتهية</span></div>' : `<div class="mx-cv-stats">${[[X.act.length, 'شراكة سارية'], [X.partners.length, 'جهة شريكة'], [X.value ? sarShort(X.value) : X.outputs.length, X.value ? 'قيمة تقديرية ⃁' : 'مخرجًا']].map(([v, l]) => `<div><b>${typeof v === 'number' ? nf(v) : esc(v)}</b><span>${l}</span></div>`).join('')}</div>`}
     </div>`]);
   /* 2. السطر الواحد: كلمة بكلمة */
@@ -28259,8 +28269,8 @@ function mkSlides() {
   const actPct = X.act.length ? Math.round(X.activated / X.act.length * 100) : 0;
   S.push(['three', 'night', 'بالأرقام', `
     <h2 class="mx-h">${mkE('num.h', 'أبرز الأرقام')}</h2>
-    <div class="mx-giants">${[[X.partners.length, mkNum(X.partners.length), 'جهة شريكة'], [X.act.length, mkNum(X.act.length), 'شراكة سارية الآن'], [X.value || X.outputs.length, X.value ? sarShort(X.value).replace(' مليون', 'M').replace(' ألف', 'K') : mkNum(X.outputs.length), X.value ? '⃁ قيمة تقديرية' : 'مخرجًا موثّقًا']].map(([v, t, l], i) => `<div class="mx-gi" style="--i:${i}"><b data-t="${esc(t)}">${esc(t)}</b><span>${l}</span></div>`).join('')}</div>
-    <div class="mx-ticker">${[[X.outputs.length, 'مخرجًا موثّقًا'], [actPct + '%', 'نسبة التفعيل'], [X.avgEv === null ? '—' : X.avgEv + '/100', 'متوسط التقييم'], [X.depts.size, 'إدارة داخلية شريكة'], [X.signed.length, 'مذكرة موقّعة']].map(([v, l]) => `<span><b>${esc(String(v))}</b>${l}</span>`).join('<i>✦</i>')}</div>`]);
+    <div class="mx-giants">${[[X.partners.length, mkNum(X.partners.length), 'جهة شريكة'], [X.act.length, mkNum(X.act.length), 'شراكة سارية الآن'], [X.value || X.outputs.length, X.value ? sarShort(X.value).replace(' مليون', 'M').replace(' ألف', 'K') : mkNum(X.outputs.length), X.value ? '⃁ قيمة تقديرية' : 'مخرجًا مستهدفًا']].map(([v, t, l], i) => `<div class="mx-gi" style="--i:${i}"><b data-t="${esc(t)}">${esc(t)}</b><span>${l}</span></div>`).join('')}</div>
+    <div class="mx-ticker">${[[X.outputs.length, 'مخرجًا مستهدفًا'], [actPct + '%', 'نسبة التفعيل'], [X.avgEv === null ? '—' : X.avgEv + '/100', 'متوسط التقييم'], [X.depts.size, 'إدارة داخلية شريكة'], [X.signed.length, 'مذكرة موقّعة']].map(([v, l]) => `<span><b>${esc(String(v))}</b>${l}</span>`).join('<i>✦</i>')}</div>`]);
   /* 4. الشركاء: كوكبة حين يكونون قليلين، وجدار كامل مقسّم حسب القطاع حين يكثرون (كل الجهات تظهر) */
   if (X.partners.length > 18) {
     const secOf = (pr) => { const p = X.L.find((x) => x.partnerId === pr.id); return (p && pSector(p)) || 'جهات أخرى'; };
@@ -28288,18 +28298,18 @@ function mkSlides() {
   /* 5. التسلسل الزمني */
   const dated = X.L.filter((p) => p.stage === 'signed' && parseDate(signedOn(p))).sort((a, b) => (signedOn(a) < signedOn(b) ? -1 : 1));
   if (dated.length >= 2) {
-    const t0 = parseDate(dated[0].startDate).getTime(), t1 = Math.max(parseDate(dated[dated.length - 1].startDate).getTime(), t0 + 1);
+    const t0 = parseDate(signedOn(dated[0])).getTime(), t1 = Math.max(parseDate(signedOn(dated[dated.length - 1])).getTime(), t0 + 1);
     const P = (f) => { const x = 1180 - f * 1080; const y = 470 + Math.sin(f * Math.PI * 2.2) * 70; return [x, y]; };
     let d = ''; for (let k = 0; k <= 60; k++) { const [x, y] = P(k / 60); d += (k ? ' L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); }
     const yrsL = []; for (let y = new Date(t0).getFullYear(); y <= new Date(t1).getFullYear(); y++) yrsL.push(y);
     S.push(['river', 'paper', 'التسلسل الزمني', `
       <h2 class="mx-h">${mkE('gr.h', 'نمو الشراكات عبر السنوات')}</h2>
-      <p class="mx-sub">${mkE('gr.s', `من أول شراكة في ${fmtDate(dated[0].startDate)} إلى اليوم: ${dated.length} شراكة.`)}</p>
+      <p class="mx-sub">${mkE('gr.s', `من أول شراكة في ${fmtDate(signedOn(dated[0]))}: ${plural(dated.length, 'شراكة موقّعة واحدة', 'شراكتان موقّعتان', 'شراكات موقّعة', 'شراكة موقّعة')}${X.signed.length > dated.length ? ` (و${X.signed.length - dated.length} بلا تاريخ توقيع أو بدء)` : ''}.`)}</p>
       <svg class="mx-riv" viewBox="0 0 1280 720" aria-hidden="true"><path d="${d}" class="bed"/><path d="${d}" class="flow" pathLength="1"/>
         ${yrsL.map((y) => { const f = (new Date(y, 0, 1).getTime() - t0) / (t1 - t0); if (f < 0 || f > 1) return ''; const [x, yy] = P(f); return `<g class="yr"><line x1="${x}" x2="${x}" y1="${yy + 24}" y2="${yy + 60}"/><text x="${x}" y="${yy + 80}" text-anchor="middle">${y}</text></g>`; }).join('')}
-        ${dated.map((p, i) => { const f = (parseDate(p.startDate).getTime() - t0) / (t1 - t0); const [x, y] = P(f); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${p.golden ? 10 : 7}" class="dt ${p.golden ? 'g' : ''}" style="--i:${i}" data-f="${f.toFixed(4)}"/>`; }).join('')}</svg>
-      ${dated.map((p, i) => { const pr = partnerById(p.partnerId); return `<div class="mx-rcard" data-i="${i}"><span class="lg">${logoOrMono(pr, partnerName(p))}</span><span class="tx"><em>${fmtDate(p.startDate)}</em><b>${esc(partnerName(p))}</b><small>${esc([pSector(p), statusLabel(pStatus(p))].filter(Boolean).join(' · '))}</small></span><i class="n">${i + 1}</i></div>`; }).join('')}
-      ${[dated[0], dated[dated.length - 1]].map((p, k) => { const f = (parseDate(p.startDate).getTime() - t0) / (t1 - t0); const [x, y] = P(f); return `<div class="mx-call ${k ? 'end' : 'start'}" style="left:${Math.max(40, Math.min(1000, x - 120)).toFixed(0)}px;top:${(y - 150).toFixed(0)}px"><em>${k ? 'الأحدث' : 'البداية'}</em><b>${esc(partnerName(p))}</b><span>${fmtDate(p.startDate)}</span></div>`; }).join('')}`]);
+        ${dated.map((p, i) => { const f = (parseDate(signedOn(p)).getTime() - t0) / (t1 - t0); const [x, y] = P(f); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${p.golden ? 10 : 7}" class="dt ${p.golden ? 'g' : ''}" style="--i:${i}" data-f="${f.toFixed(4)}"/>`; }).join('')}</svg>
+      ${dated.map((p, i) => { const pr = partnerById(p.partnerId); return `<div class="mx-rcard" data-i="${i}"><span class="lg">${logoOrMono(pr, partnerName(p))}</span><span class="tx"><em>${fmtDate(signedOn(p))}</em><b>${esc(partnerName(p))}</b><small>${esc([pSector(p), statusLabel(pStatus(p))].filter(Boolean).join(' · '))}</small></span><i class="n">${i + 1}</i></div>`; }).join('')}
+      ${[dated[0], dated[dated.length - 1]].map((p, k) => { const f = (parseDate(signedOn(p)).getTime() - t0) / (t1 - t0); const [x, y] = P(f); return `<div class="mx-call ${k ? 'end' : 'start'}" style="left:${Math.max(40, Math.min(1000, x - 120)).toFixed(0)}px;top:${(y - 150).toFixed(0)}px"><em>${k ? 'الأحدث' : 'البداية'}</em><b>${esc(partnerName(p))}</b><span>${fmtDate(signedOn(p))}</span></div>`; }).join('')}`]);
   }
   /* 6. بطاقات النجوم */
   if (X.stars.length) {
@@ -28349,7 +28359,7 @@ function mkSlides() {
   }
   /* 10. الخطوات القادمة */
   const hzCols = [
-    { n: X.props.length, l: 'مقترحات قيد الدراسة', d: 'وصلت من الإدارات عبر «شارك»', ic: 'send', items: X.props.map((x) => [x.partnerName || x.title || '—', propStatusLabel(x.status)]) },
+    { n: X.props.length, l: 'مقترحات من الإدارات', d: 'قيد الدراسة، أو مقبولة بانتظار التحويل إلى شراكة', ic: 'send', items: X.props.map((x) => [x.partnerName || x.title || '—', propStatusLabel(x.status)]) },
     { n: X.pipe.length, l: 'شراكات تقترب من التوقيع', d: 'في مراحل المذكرة والاعتماد', ic: 'convert', items: X.pipe.map((p) => { const w = wfStateOf('partnership', p); return [partnerName(p), w.cur ? `المرحلة ${w.cur.n} من ${WF_STEPS.length}` : stageLabel(p.stage)]; }) },
     { n: X.soon.length, l: 'فرص تجديد وتوسّع', d: 'شراكات سارية تقترب من نهايتها', ic: 'history', items: X.soon.map((p) => [partnerName(p), daysLeft(p) !== null ? `تنتهي خلال ${nf(daysLeft(p))} يومًا` : 'تنتهي قريبًا']) },
   ];
@@ -28874,7 +28884,7 @@ function renderHomeBoard(el) {
   const c = liveCounts();
   const list = visiblePartnerships().filter((p) => !p.isDraft);
   const signed = list.filter((p) => p.stage === 'signed');
-  const secs = [...new Set(signed.map(pSector).filter(Boolean))];
+  const secs = [...realSectors(list)]; /* قطاعات كل الجهات الشريكة المحسوبة في «جهة شريكة» — لا الموقّعة وحدها */
   const depts = new Set(signed.flatMap((p) => p.departments || []));
   const outputs = signed.reduce((t, p) => t + richItems(p.outputs).length, 0);
   const props = visibleProposals().filter((x) => x.status !== 'draft');
@@ -29233,7 +29243,7 @@ function boChEval(X) {
   const types = by((p) => p.ptype, L('partnerTypes'));
   const doms = by((p) => (partnerById(p.partnerId) || {}).domain, L('domains')).sort((a, b) => (a.k === 'غير محدد') - (b.k === 'غير محدد') || b.n - a.n);
   const orig = by((p) => p.origin, L('originTypes'));
-  const F = nd.map((p) => p.finance || {});
+  const F = live.map((p) => p.finance || {}); /* الموقّعة فقط */
   const sum = (k) => F.reduce((t, f) => t + (+f[k] || 0), 0);
   const fin = { partner: sum('partnerSar'), muroj: sum('murojSar'), inkind: sum('inkindSar'), spent: sum('spentSar') };
   fin.total = fin.partner + fin.muroj + fin.inkind;
@@ -29269,7 +29279,7 @@ function boChEval(X) {
       <div><span>مساهمات المؤسسة</span><b class="cu" data-v="${fin.muroj}">${nf(fin.muroj)}</b><small>⃁</small></div>
       <div><span>القيمة العينية والمعرفية</span><b class="cu" data-v="${fin.inkind}">${nf(fin.inkind)}</b><small>⃁</small></div>
       <div class="tot"><span>القيمة الإجمالية للمحفظة</span><b class="cu" data-v="${fin.total}">${nf(fin.total)}</b><small>⃁</small></div>
-      <div class="sp"><span>نسبة الصرف من الالتزامات المالية</span><div class="bo-meter"><i style="width:${fin.partner + fin.muroj ? Math.min(100, Math.round(fin.spent / (fin.partner + fin.muroj) * 100)) : 0}%"></i></div><small>${nf(fin.spent)} ⃁ مصروف${late.length ? ` · <em>${late.length} ${late.length === 1 ? 'شراكة متأخرة' : 'شراكات متأخرة'} ماليًا</em>` : ''}</small></div>
+      <div class="sp"><span>نسبة الصرف من الالتزامات المالية</span><div class="bo-meter"><i style="width:${fin.partner + fin.muroj ? Math.min(100, Math.round(fin.spent / (fin.partner + fin.muroj) * 100)) : 0}%"></i></div><small>${nf(fin.spent)} ⃁ مصروف${late.length ? ` · <em>${plural(late.length, 'شراكة متأخرة واحدة', 'شراكتان متأخرتان', 'شراكات متأخرة', 'شراكة متأخرة')} ماليًا</em>` : ''}</small></div>
     </div>
     ${recs.length ? `<div class="tbl-wrap"><table class="tbl bo-rt bo-evt"><thead><tr><th>الشراكة</th><th>التصنيف</th><th>المجال</th><th>آخر تقييم</th><th>التوصية</th><th>القيمة الإجمالية</th></tr></thead><tbody>
       ${recs.map(({ p, e }) => { const P = pProfile(p); return `<tr data-href="#/partnerships/${p.id}"><td><b>${esc(partnerName(p))}</b> ${demoTag(p)}<small>${esc(e.data.period || '')}</small></td><td>${esc(P.ptype || '—')}</td><td>${esc(P.domain || '—')}</td><td><span class="bo-evs ${evalTone(e.score)}"><b>${e.score}%</b>${evalGrade(e.score)}</span></td><td>${esc(e.data.rec || '—')}</td><td><span class="num">${P.total ? sar(P.total) : '—'}</span></td></tr>`; }).join('')}</tbody></table></div>` : ''}
@@ -29754,7 +29764,7 @@ function mediaUploadDlg(pid = '') {
       }
       if (!n) return;
       await Repo.save('partnerships', p);
-      await Repo.log('update', 'partnership', p.id, partnerName(p), `رفع ${n} ${n === 1 ? 'صورة' : 'صور'} من مركز الصور (${cat})`);
+      await Repo.log('update', 'partnership', p.id, partnerName(p), `رفع ${plural(n, 'صورة واحدة', 'صورتان', 'صور', 'صورة')} من مركز الصور (${cat})`);
       toast(`حُفظت ${plural(n, 'صورة واحدة', 'صورتان', 'صور', 'صورة')} في شراكة «${partnerName(p)}»`);
       m.close(true);
     };
@@ -30334,7 +30344,7 @@ const FORMS = {
       ] },
     ],
     out: (rec, d) => { rec.goalsLinked = [...new Set((d.clauses || []).flatMap((c) => c.goals || []))].filter((g) => g !== 'N/A'); if (d.strat && d.strat.target) { rec.stratAssess = { target: d.strat.target, checks: (d.strat.checks || []).slice(), src: 'strategy', by: d.by || Session.userName(), at: nowISO() }; delete rec._sgSug; } },
-    score: (d) => { const c = d.clauses || []; const g = new Set(c.flatMap((x) => x.goals || []).filter((x) => x !== 'N/A')); return c.length ? `${c.length} بنود مرتبطة بـ${g.size} ${g.size === 1 ? 'هدف' : 'أهداف'}` : ''; },
+    score: (d) => { const c = d.clauses || []; const g = new Set(c.flatMap((x) => x.goals || []).filter((x) => x !== 'N/A')); return c.length ? `${c.length} بنود مرتبطة بـ${plural(g.size, 'هدف واحد', 'هدفان', 'أهداف', 'هدفًا')}` : ''; },
   },
   letter: {
     no: 'LTR', title: 'خطاب طلب موافقة المعالي', step: 'legal', ic: 'mail', letter: true,
@@ -31393,7 +31403,7 @@ FORMS.mou = {
     D.settings.mou = { ...mouCfg(), p1: d.p1, city: d.city, c1Name: d.c1Name, c1Email: d.c1Email, c1Phone: d.c1Phone };
     if (d.cls && !rec.classification) rec.classification = d.cls;
   },
-  score: (d) => { const n = String(d.coop || '').split('\n').filter((x) => x.trim()).length; return n ? `${n} ${n === 1 ? 'مجال تعاون' : 'مجالات تعاون'}` : ''; },
+  score: (d) => { const n = String(d.coop || '').split('\n').filter((x) => x.trim()).length; return n ? `${plural(n, 'مجال تعاون واحد', 'مجالا تعاون', 'مجالات تعاون', 'مجال تعاون')}` : ''; },
 };
 
 /* فقرات البند: السطر المنتهي بنقطتين مقدمة، وما بعده عناصر؛ والسطر الواحد فقرة */
@@ -31728,6 +31738,8 @@ function prAt(id) {
   const out = [];
   if (WF_STEPS.find((s) => s.id === id).on === 'proposal') prP().filter((x) => !['draft', 'converted'].includes(x.status) && (!x.demo || showDemo())).forEach((x) => { const st = wfStateOf('proposal', x); if (st.cur && st.cur.id === id) out.push({ t: x.partnerName || x.ref, s: x.ref + ' — ' + x.department, h: '#/proposals/' + x.id }); });
   else D.partnerships.filter((p) => !p.isDraft && !['cancel', 'hold'].includes(p.stage) && (showDemo() || !p.demo)).forEach((p) => { const st = wfStateOf('partnership', p); if (st.cur && st.cur.id === id) out.push({ t: partnerName(p), s: (p.code || '') + (st.S[id] && st.S[id].status === 'returned' ? ' — أُعيدت بملاحظات' : ''), h: '#/partnerships/' + p.id + '?wf=1' }); });
+  /* المقترح المقبول بانتظار التحويل يقف عند الاجتماع التعريفي — كما في «خط المسار» بلوحة الأداء */
+  if (id === 'meeting') prP().filter((x) => x.status === 'accepted' && (!x.demo || showDemo())).forEach((x) => out.push({ t: x.partnerName || x.ref, s: x.ref + ' — مقبول بانتظار التحويل إلى شراكة', h: '#/proposals/' + x.id }));
   return out;
 }
 const PR_STEPS = [
@@ -31772,7 +31784,7 @@ function renderProcess(el) {
   const NC = 13;
   const accts = wfAccounts();
   const PH_C = ['#3E8576', '#1F6B5C', '#0B3F38', '#B08A3E', '#5FB894'];
-  const live = WF_STEPS.reduce((t, x) => t + prAt(x.id).length, 0);
+  const live = WF_STEPS.filter((x) => !x.ongoing).reduce((t, x) => t + prAt(x.id).length, 0); /* بلا مرحلة التقارير الدورية المستمرة — يطابق «في المسار المعتمد» بلوحة الأداء */
   const activated = visiblePartnerships().filter((p) => p.activation === 'مفعّلة' && ['active', 'soon'].includes(pStatus(p))).length;
   const back = PR_EDGES.filter((e) => e[3] === 'back');
   const stair = WF_STEPS.map((x, i) => {
@@ -33164,7 +33176,7 @@ function stratMapHTML(S) {
   const hero = `<section class="sgv-hero">
     <div class="sgv-hero-t"><span class="sgv-eye">الارتباط الاستراتيجي للمحفظة</span>
       <h2><b>${S.linked.length}</b> من ${S.total} شراكة تخدم أهداف المؤسسة</h2>
-      <p>${S.goalsOn} من ${S.goals.length} أهداف تخدمها شراكات · ${S.initsOn} من ${S.initsAll} مبادرة · ${S.initsAll - S.initsOn ? `${S.initsAll - S.initsOn} مبادرة بلا شراكات` : 'كل المبادرات مغطاة'}</p>
+      <p>${S.goalsOn} من ${S.goals.length} أهداف تخدمها شراكات · ${S.initsOn} من ${S.initsAll} مبادرة · ${S.initsAll - S.initsOn ? `${plural(S.initsAll - S.initsOn, 'مبادرة واحدة', 'مبادرتان', 'مبادرات', 'مبادرة')} بلا شراكات` : 'كل المبادرات مغطاة'}</p>
       <div class="sgv-dist" role="img" aria-label="توزيع الشراكات على الأهداف">${S.goals.map((g) => g.ps.length ? `<i style="flex:${g.ps.length};background:${sgCol(g.k)}" title="${esc(g.k)}: ${g.ps.length}"><span>${esc(g.k)}</span><b>${g.ps.length}</b></i>` : '').join('')}</div>
       <div class="sgv-leg">${S.goals.map((g) => `<span><i style="background:${sgCol(g.k)}"></i>${esc(g.k)} <b>${Math.round(g.ps.length / L * 100)}%</b></span>`).join('')}</div></div>
     <div class="sgv-ring">${sgRing(pct, 150, 12)}<div><b>${Math.round(pct * 100)}%</b><span>تغطية المحفظة</span></div></div>
@@ -33206,7 +33218,7 @@ function stratPrintHTML(S) {
     <footer class="sgp-f"><span>${esc(o.platform)}</span><span>المصدر: سجلات المنظومة لحظة الطباعة</span></footer></div>`;
   const pages = [];
   for (let k = 0; k < S.goals.length; k += 2) {
-    pages.push(`<div class="sgp-pg">${head('الأهداف والمبادرات والشراكات')}<div class="sgp-gs">${S.goals.slice(k, k + 2).map((g) => `<section class="sgp-g" style="--gc:${sgCol(g.k)}"><h3><span class="sgp-code" style="background:${sgCol(g.k)}">${esc(g.k)}</span>${esc(g.t)}<em>${g.ps.length} ${g.ps.length === 1 ? 'شراكة' : 'شراكات'}</em></h3>
+    pages.push(`<div class="sgp-pg">${head('الأهداف والمبادرات والشراكات')}<div class="sgp-gs">${S.goals.slice(k, k + 2).map((g) => `<section class="sgp-g" style="--gc:${sgCol(g.k)}"><h3><span class="sgp-code" style="background:${sgCol(g.k)}">${esc(g.k)}</span>${esc(g.t)}<em>${plural(g.ps.length, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة')}</em></h3>
         <table class="sgp-t sm"><tbody>${g.inits.map((i) => `<tr class="${i.ps.length ? '' : 'gap'}"><td class="sgp-ic">${esc(i.c.split('.')[1] || '')}</td><td class="sgp-in">${esc(i.t)}</td><td class="c"><b>${i.ps.length || '—'}</b></td><td>${i.ps.length ? i.ps.map(pname).join('، ') : '<span class="sgp-gap">فجوة</span>'}</td></tr>`).join('')}
         ${g.noInit.length ? `<tr><td class="sgp-ic">—</td><td class="sgp-in">تخدم الهدف كاملًا</td><td class="c"><b>${g.noInit.length}</b></td><td>${g.noInit.map(pname).join('، ')}</td></tr>` : ''}</tbody></table></section>`).join('')}</div>
       <footer class="sgp-f"><span>${esc(o.platform)}</span><span>${k / 2 + 2}</span></footer></div>`);
@@ -33454,7 +33466,7 @@ function stratGapsHTML(list) {
     <div class="gp-sum">
       <div class="gp-k ${G.initGaps.length ? 'bad' : 'ok'}"><b>${G.initGaps.length}</b><span>مبادرة بلا أي شراكة</span><small>من ${S.initsAll} مبادرة</small></div>
       <div class="gp-k ${G.thin.length ? 'warn' : ''}"><b>${G.thin.length}</b><span>مبادرة تعتمد على شراكة واحدة</span><small>معرّضة إن تعثّرت الشراكة</small></div>
-      <div class="gp-k ${missR.length ? 'warn' : 'ok'}"><b>${missR.length}</b><span>منطقة بلا شراكة</span><small>من ${G.regs.length} مناطق</small></div>
+      <div class="gp-k ${missR.length ? 'warn' : 'ok'}"><b>${missR.length}</b><span>منطقة بلا شراكة</span><small>من ${plural(G.regs.length, 'منطقة واحدة', 'منطقتين', 'مناطق', 'منطقة')}</small></div>
       <div class="gp-k"><b>${G.T.length}</b><span>جهة مستهدفة متاحة للترشيح</span><small>بلا شراكة بعد</small></div>
     </div>
     <section class="gp-sec"><h3>${icon('flag')} مبادرات لا تخدمها أي شراكة</h3>
@@ -33514,7 +33526,8 @@ function liveData() {
   const preparing = L_.filter((p) => wfCur(p) === 'legal');
   const expiring = L_.filter((p) => pStatus(p) === 'soon').map((p) => ({ p, d: daysLeft(p) })).sort((a, b) => a.d - b.d);
   const stories = publicStories().filter((a) => !a.partnershipId || L_.some((p) => p.id === a.partnershipId)).sort((a, b) => (a.date < b.date ? 1 : -1));
-  const outputs = signed.reduce((t, p) => t + richItems(p.outputs).length, 0);
+  const outputs = L_.filter((p) => p.stage === 'signed').reduce((t, p) => t + richItems(p.outputs).length, 0); /* كل الموقّعة — كالرئيسية ولوحة الأداء */
+  const pl = typeof wfPipeline === 'function' ? wfPipeline(L_) : null; /* نفس حساب «خط المسار» في لوحة الأداء */
   const years = []; for (let k = 5; k >= 0; k--) years.push({ y: y - k, n: byYear(y - k) });
   const before = signed.filter((p) => +String(signedOn(p)).slice(0, 4) < y - 5).length;
   let run = before; const cum = years.map((x) => (run += x.n));
@@ -33540,7 +33553,7 @@ function liveData() {
   const depts = Object.entries(deptMap).sort((a, b) => b[1].length - a[1].length);
   const ag0 = isoDate(today()), ag1 = isoDate(addDays(today(), 35));
   const agenda = (typeof calEvents === 'function' ? calEvents() : []).filter((e) => e.date >= ag0 && e.date <= ag1 && ['meet', 'sign', 'end', 'renew', 'act'].includes(e.type)).slice(0, 8);
-  return { fin, months, rated, golden, depts, agenda, photos, logos, partnersAll, regionsN, L: L_, c, signed, thisYear: byYear(y), lastYear: byYear(y - 1), y, S, regions, sectors, awaitMin, preparing, expiring, stories, outputs, years, cum, signedAll, phase, propsIn };
+  return { fin, months, rated, golden, depts, agenda, photos, logos, partnersAll, regionsN, L: L_, c, signed, thisYear: byYear(y), lastYear: byYear(y - 1), y, S, regions, sectors, awaitMin, preparing, expiring, stories, outputs, years, cum, signedAll, phase, propsIn, pl };
 }
 /* — رسوم الشاشة (SVG خفيفة تتحرك عند ظهور الفصل) — */
 const LX_SEC = { 'حكومي': '#3FA27F', 'شبه حكومي': '#7CC7AA', 'خاص': '#D9B25F', 'غير ربحي': '#6FA8D6', 'تعليمي': '#B792D6' };
@@ -33674,17 +33687,18 @@ function liveChapterHTML(k, X, n, total) {
         return `<li style="--i:${i};--c:${tc}"><div class="lx-agd"><b>${d.getDate()}</b><span>${esc(d.toLocaleDateString('ar-SA-u-nu-latn', { month: 'short' }))}</span></div><div class="lx-agt"><em>${tl}${e.time ? ' · ' + esc(e.time) : ''}</em><b>${esc(e.t)}</b></div><small>${left <= 0 ? 'اليوم' : left === 1 ? 'غدًا' : `بعد ${plural(left, 'يوم', 'يومين', 'أيام', 'يومًا')}`}</small></li>`; }).join('')}</ol>`;
   }
   if (k === 'pipe') {
-    const st = [{ t: 'مقترحات قيد الدراسة', ps: [], props: X.propsIn }, ...WF_PHASES.map((ph) => ({ t: ph.t, ps: X.phase[ph.id] || [] }))];
-    const max = Math.max(1, ...st.map((x) => x.ps.length + (x.props ? x.props.length : 0))), tot = st.reduce((t, x) => t + x.ps.length + (x.props ? x.props.length : 0), 0);
+    const st = [...X.pl.phases.map(({ ph, items }) => ({ t: ph.t, ps: items.filter((i) => i.kind === 'partnership').map((i) => i.rec), props: items.filter((i) => i.kind === 'proposal').map((i) => i.rec) })), { t: 'التفعيل والتقارير الدورية', ps: [], n: X.pl.activating }];
+    const vOf = (x) => (x.n !== undefined ? x.n : x.ps.length + x.props.length);
+    const max = Math.max(1, ...st.map(vOf)), tot = X.pl.items.length;
     return `${lxHead(n, total, 'مسار المعاملات', `${plural(tot, 'معاملة واحدة', 'معاملتان', 'معاملات', 'معاملة')} في مراحل الإجراء المعتمد الآن`)}
-      <div class="lx-pipe">${st.map((x, i) => { const v = x.ps.length + (x.props ? x.props.length : 0), r = 34 + Math.sqrt(v / max) * 52;
+      <div class="lx-pipe">${st.map((x, i) => { const v = vOf(x), r = 34 + Math.sqrt(v / max) * 52;
         const lg = x.ps.map((p) => partnerById(p.partnerId)).filter(Boolean).slice(0, 3);
         return `<div class="lx-pn ${v ? '' : 'z'}" style="--i:${i}"><div class="lx-pnc"><span style="width:${(r * 2).toFixed(0)}px;height:${(r * 2).toFixed(0)}px"><b class="lx-cu" data-v="${v}">0</b></span></div><h5>${esc(x.t)}</h5><div class="lx-pnl">${lg.map((pr) => plateHTML(pr, 48)).join('')}${x.props && x.props.length ? `<small>${x.props.slice(0, 2).map((y) => esc(y.partnerName || '')).join('، ')}</small>` : ''}</div></div>`; }).join('<i class="lx-pa"></i>')}</div>`;
   }
   if (k === 'map') {
     const top = KSA_REGIONS.map(([r]) => [r, X.regions[r] || 0]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]);
     const nat = X.regions[KSA_NATIONAL] || 0, covered = top.length;
-    return `${lxHead(n, total, 'الانتشار الجغرافي', `شراكات في ${covered} من ${KSA_REGIONS.length} مناطق${nat ? ` · ${nat} على مستوى المملكة` : ''}`)}
+    return `${lxHead(n, total, 'الانتشار الجغرافي', `شراكات في ${covered} من ${plural(KSA_REGIONS.length, 'منطقة واحدة', 'منطقتين', 'مناطق', 'منطقة')}${nat ? ` · ${nat} على مستوى المملكة` : ''}`)}
       <div class="lx-geo"><div class="lx-mapw">${liveMapSVG(X.regions)}</div>
         <ol class="lx-rank">${top.slice(0, 6).map(([r, c], i) => `<li style="--i:${i}"><span>${esc(r)}</span><i><em style="width:${Math.round(c / (top[0][1] || 1) * 100)}%"></em></i><b>${c}</b></li>`).join('')}${nat ? `<li class="nat"><span>على مستوى المملكة</span><i></i><b>${nat}</b></li>` : ''}</ol></div>`;
   }
@@ -33741,7 +33755,7 @@ function renderLive(el) {
   document.body.appendChild(box); document.documentElement.classList.add('live-on');
   let cfg = liveCfg(), chs = [], i = 0, T = null, spT = null, idle = null;
   const sec = () => Math.max(8, +(cfg.sec || 0) || 0);
-  const pick = (X) => LIVE_CH.filter((c) => !(cfg.off || []).includes(c.k)).filter((c) => (c.k === 'impact' ? X.stories.length : c.k === 'value' ? X.fin.total > 0 : c.k === 'momentum' ? X.months.some((m) => m.ps.length) : c.k === 'honor' ? X.rated.length > 0 : c.k === 'golden' ? X.golden.length > 0 : c.k === 'depts' ? X.depts.length > 1 : c.k === 'agenda' ? X.agenda.length > 0 : c.k === 'wall' ? X.photos.length >= 4 : c.k === 'logos' ? X.logos.length >= 6 : c.k === 'spot' ? X.signed.length : c.k === 'strategy' ? !!X.S : c.k === 'pipe' ? (X.propsIn.length + Object.values(X.phase).reduce((t, a) => t + a.length, 0)) > 0 : true));
+  const pick = (X) => LIVE_CH.filter((c) => !(cfg.off || []).includes(c.k)).filter((c) => (c.k === 'impact' ? X.stories.length : c.k === 'value' ? X.fin.total > 0 : c.k === 'momentum' ? X.months.some((m) => m.ps.length) : c.k === 'honor' ? X.rated.length > 0 : c.k === 'golden' ? X.golden.length > 0 : c.k === 'depts' ? X.depts.length > 1 : c.k === 'agenda' ? X.agenda.length > 0 : c.k === 'wall' ? X.photos.length >= 4 : c.k === 'logos' ? X.logos.length >= 6 : c.k === 'spot' ? X.signed.length : c.k === 'strategy' ? !!X.S : c.k === 'pipe' ? !!X.pl && (X.pl.items.length + X.pl.activating) > 0 : true));
   box.innerHTML = `<div class="lx-bg" aria-hidden="true"></div><div class="lx-bgph" id="lxBgph" aria-hidden="true"></div>
     <header class="lx-top">${logo ? `<img src="${logo}" alt="">` : ''}<div class="lx-tt"><b>${esc(D.settings.org.name)}</b><span>منظومة الشراكات · ${esc(D.settings.org.dept || 'إدارة الشراكات')}</span></div>
       <div class="lx-clock"><b id="lxTime"></b><span id="lxHijri"></span><small id="lxGreg"></small></div></header>
@@ -34112,7 +34126,7 @@ function roleDialog() {
   const m = Modal.open({
     title: 'الدخول بحساب آخر للمعاينة', size: 'lg', cls: 'acc-modal',
     body: `<p class="small muted" style="margin-bottom:12px">لكل إدارة حساب. يحدد الحساب ما يراه المستخدم والخطوات التي ينفّذها في مسار الشراكة الجديدة.</p>
-      ${groups.map((g) => `<h4 class="acc-g">${esc(g)}</h4><div class="acc-grid">${A.filter((a) => a.g === g).map((a) => { const n = taskN(a); return `<div class="role-c acc-c ${a.id === cur ? 'on' : ''}" data-acc="${esc(a.id)}" data-rc="${a.role}" tabindex="0"><b>${esc(a.t)}</b><p>${esc(a.s || ROLES[a.role].label)}</p><span class="acc-r">${esc(ROLES[a.role].label)}</span>${n ? `<span class="acc-n">${n} ${n === 1 ? 'مهمة' : 'مهام'}</span>` : ''}</div>`; }).join('')}</div>`).join('')}
+      ${groups.map((g) => `<h4 class="acc-g">${esc(g)}</h4><div class="acc-grid">${A.filter((a) => a.g === g).map((a) => { const n = taskN(a); return `<div class="role-c acc-c ${a.id === cur ? 'on' : ''}" data-acc="${esc(a.id)}" data-rc="${a.role}" tabindex="0"><b>${esc(a.t)}</b><p>${esc(a.s || ROLES[a.role].label)}</p><span class="acc-r">${esc(ROLES[a.role].label)}</span>${n ? `<span class="acc-n">${plural(n, 'مهمة واحدة', 'مهمتان', 'مهام', 'مهمة')}</span>` : ''}</div>`; }).join('')}</div>`).join('')}
       <div class="grid2" style="margin-top:14px"><div class="field"><label>أو اختر الإدارة (لحساب ممثل إدارة)</label><select class="in" id="rdD">${L('departments').filter((d) => d !== D.settings.org.dept).map((d) => `<option ${d === Session.dept() ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></div>
         <div class="field"><label>عضو الفريق (لفريق الشراكات)</label><select class="in" id="rdM">${L('team').map((d) => `<option ${d === Session.member() ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></div></div>
       <div class="sim-note">معاينة المنصة كما يراها كل حساب، متاحة لمدير النظام فقط. للعودة افتح «حسابي» ← «العودة إلى مدير النظام».</div>`,

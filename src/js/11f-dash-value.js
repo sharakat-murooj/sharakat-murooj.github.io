@@ -47,7 +47,7 @@ function valueData(nd) {
   const ev = live.map((p) => ({ p, e: lastEval(p) })).filter((x) => x.e && x.e.score !== null);
   const avg = ev.length ? Math.round(ev.reduce((t, x) => t + x.e.score, 0) / ev.length) : null;
   const by = (f, opts) => { const m = {}; nd.forEach((p) => { const k = f(p) || 'غير محدد'; m[k] = (m[k] || 0) + 1; }); return [...opts, 'غير محدد'].filter((k) => m[k]).map((k) => ({ k, n: m[k] })).concat(Object.keys(m).filter((k) => ![...opts, 'غير محدد'].includes(k)).map((k) => ({ k, n: m[k] }))); };
-  const F = nd.map((p) => p.finance || {});
+  const F = live.map((p) => p.finance || {}); /* القيمة المالية تُحتسب من الشراكات الموقّعة فقط — التزامات قائمة، لا مسودات */
   const sum = (k) => F.reduce((t, f) => t + (+f[k] || 0), 0);
   const fin = { partner: sum('partnerSar'), muroj: sum('murojSar'), inkind: sum('inkindSar'), spent: sum('spentSar') };
   fin.total = fin.partner + fin.muroj + fin.inkind;

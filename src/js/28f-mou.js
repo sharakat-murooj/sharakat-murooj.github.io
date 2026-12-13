@@ -61,7 +61,7 @@ FORMS.mou = {
     D.settings.mou = { ...mouCfg(), p1: d.p1, city: d.city, c1Name: d.c1Name, c1Email: d.c1Email, c1Phone: d.c1Phone };
     if (d.cls && !rec.classification) rec.classification = d.cls;
   },
-  score: (d) => { const n = String(d.coop || '').split('\n').filter((x) => x.trim()).length; return n ? `${n} ${n === 1 ? 'مجال تعاون' : 'مجالات تعاون'}` : ''; },
+  score: (d) => { const n = String(d.coop || '').split('\n').filter((x) => x.trim()).length; return n ? `${plural(n, 'مجال تعاون واحد', 'مجالا تعاون', 'مجالات تعاون', 'مجال تعاون')}` : ''; },
 };
 
 /* فقرات البند: السطر المنتهي بنقطتين مقدمة، وما بعده عناصر؛ والسطر الواحد فقرة */

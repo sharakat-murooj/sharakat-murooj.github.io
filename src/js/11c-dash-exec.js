@@ -130,7 +130,7 @@ function openDashDrawer(key, list) {
   const rows = list.filter((p) => !p.isDraft && d.f(p)).sort((a, b) => ((a.endDate || '9') < (b.endDate || '9') ? -1 : 1));
   $('#dzDrawer') && $('#dzDrawer').remove();
   const w = document.createElement('div'); w.id = 'dzDrawer'; w.className = 'dz2-drawer';
-  w.innerHTML = `<div class="dz2-dr-bg" data-drx></div><aside class="dz2-dr" role="dialog" aria-label="${esc(d.t)}"><header><div><h3>${esc(d.t)}</h3><p>${rows.length} ${rows.length === 1 ? 'شراكة' : 'شراكات'} ضمن النطاق الحالي</p></div><button class="icon-btn" data-drx aria-label="إغلاق">${icon('x')}</button></header>
+  w.innerHTML = `<div class="dz2-dr-bg" data-drx></div><aside class="dz2-dr" role="dialog" aria-label="${esc(d.t)}"><header><div><h3>${esc(d.t)}</h3><p>${plural(rows.length, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة')} ضمن النطاق الحالي</p></div><button class="icon-btn" data-drx aria-label="إغلاق">${icon('x')}</button></header>
     <div class="dz2-dr-list">${rows.length ? rows.map((p) => { const dl = daysLeft(p); return `<a class="dz2-dr-it" href="#/partnerships/${p.id}"><span class="grow"><b>${esc(partnerName(p))} ${demoTag(p)}</b><small><span class="mono">${esc(p.code || '')}</span>${p.endDate ? ` · ينتهي ${fmtDate(p.endDate, 'short')}` : ''}</small></span>${statusChip(p)}${dl !== null && dl >= 0 ? `<span class="dz-days ${dl <= D.settings.expiryDays ? 'warn' : ''}">${dl} يومًا</span>` : ''}</a>`; }).join('') : '<div class="empty-chart">لا توجد سجلات.</div>'}</div>
     <footer><a class="btn primary" href="${d.href || '#/partnerships' + filtersToQuery({ ...App.dashF, ...d.q })}" data-drgo>${icon('layers')} فتح في سجل الشراكات</a><button class="btn ghost" data-drx type="button">إغلاق</button></footer></aside>`;
   document.body.appendChild(w);
@@ -150,7 +150,7 @@ function dz2Body(list, filtered, animate) {
   const pv = m.props.filter((x) => x.status !== 'draft');
   const nSecs = Object.keys(m.partnersBy).length;
   const near = m.soon[0] || m.nd.filter((p) => p.endDate && parseDate(p.endDate) >= today()).sort((a, b) => (a.endDate < b.endDate ? -1 : 1))[0];
-  const narr = `${filtered ? 'ضمن الفلاتر المختارة، ' : ''}تضم المحفظة ${m.nd.length} ${m.nd.length === 1 ? 'شراكة' : 'شراكة'} مع ${m.nPartners} جهة${near ? `، وأقرب انتهاء لشراكة سارية مع «${esc(partnerName(near))}» في ${fmtDate(near.endDate)}` : ''}.${m.inProc.length ? ` وتعمل إدارة الشراكات على ${m.inProc.length} ${m.inProc.length === 1 ? 'مقترح' : 'مقترحات'} من الإدارات.` : ''}`;
+  const narr = `${filtered ? 'ضمن الفلاتر المختارة، ' : ''}تضم المحفظة ${plural(m.nd.length, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة')} مع ${m.nPartners} جهة${near ? `، وأقرب انتهاء لشراكة سارية مع «${esc(partnerName(near))}» في ${fmtDate(near.endDate)}` : ''}.${m.inProc.length ? ` وتعمل إدارة الشراكات على ${plural(m.inProc.length, 'مقترح واحد', 'مقترحان', 'مقترحات', 'مقترحًا')} من الإدارات.` : ''}`;
   const cu = (v, k, fmt = 'int') => `<b class="cu" data-v="${v}" data-ck="dz:${k}" data-fmt="${fmt}">${cuFmt(v, fmt)}</b>`;
   const cell = (o) => `<button type="button" class="dz-kpi dz2-kpi dz3-cell ${o.tone || ''}" data-drawer="${o.dr}"><span class="dz3-cl">${o.l}</span><span class="dz3-cv">${cu(o.v, o.k, o.fmt)}</span>${o.bar != null ? `<span class="dz3-cbar" aria-hidden="true"><i style="width:${Math.min(100, o.bar)}%"></i></span>` : ''}<span class="dz3-cs">${o.s}</span></button>`;
   const panel = (cls, title, sub, inner, extra = '', attrs = '') => `<section class="dz3-p ${cls}" ${attrs}><header><div><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}</div>${extra}</header>${inner}</section>`;
@@ -204,8 +204,8 @@ function dz2Body(list, filtered, animate) {
     <div class="dz3-deep">
       <section class="dz3-dc c8 k-dist"><header><h3>أين تتركز الشراكات</h3><p>مساحة كل خانة بحجم عدد الشراكات فيها. اضغط أي خانة لتصفية اللوحة</p></header>${treemapHTML(m.nd, App.dashDim || 'sector')}</section>
       <section class="dz3-dc c4 k-own"><header><h3>فريق المتابعة</h3><p>الحلقة: السارية، والذهبي ما يقترب من الانتهاء</p></header>${ownerRingsHTML(m.nd)}</section>
-      <section class="dz3-dc c7 k-exp"><header><h3>العد التنازلي للاستحقاقات</h3><p>${exp.length ? `${exp.length} ${exp.length === 1 ? 'شراكة تنتهي' : 'شراكات تنتهي'} قبل ${fmtDate(isoDate(y1))}، والحلقة تمثل ما تبقى من السنة` : 'خلال 12 شهرًا القادمة'}</p></header>${countdownHTML(exp)}</section>
-      <section class="dz3-dc c5 k-prop"><header><h3>رحلة مقترحات الإدارات</h3><p>${pv.length} ${pv.length === 1 ? 'مقترح' : 'مقترحات'}، وحجم الدائرة بعدد المقترحات في المرحلة. لا تتأثر بفلاتر الشراكات</p></header>${proposalFlowHTML(pv)}</section>
+      <section class="dz3-dc c7 k-exp"><header><h3>العد التنازلي للاستحقاقات</h3><p>${exp.length ? `${plural(exp.length, 'شراكة واحدة تنتهي', 'شراكتان تنتهيان', 'شراكات تنتهي', 'شراكة تنتهي')} قبل ${fmtDate(isoDate(y1))}، والحلقة تمثل ما تبقى من السنة` : 'خلال 12 شهرًا القادمة'}</p></header>${countdownHTML(exp)}</section>
+      <section class="dz3-dc c5 k-prop"><header><h3>رحلة مقترحات الإدارات</h3><p>${plural(pv.length, 'مقترح واحد', 'مقترحان', 'مقترحات', 'مقترحًا')}، وحجم الدائرة بعدد المقترحات في المرحلة. لا تتأثر بفلاتر الشراكات</p></header>${proposalFlowHTML(pv)}</section>
       <section class="dz3-dc c12 k-qual"><header><div><h3>خريطة اكتمال البيانات</h3><p>كل صف حقل من ملف الحصر وكل نقطة شراكة. اضغط النقطة لفتح الشراكة، أو اسم الحقل لفتح ما ينقصه</p></div><b class="dz-score">${cu(m.score, 'score2', 'pct')}</b></header>${qualityMatrixHTML(m.nd)}</section>
     </div>`;
 }

@@ -117,7 +117,7 @@ function rptSlides() {
   const add = (s) => S.push(s);
   if (rptOn('cover')) {
     const st = ps.map(pStatus);
-    add({ t: 'cover', title: rptVal('rep.title', ps.length === 1 ? `تقرير شراكة ${partnerName(ps[0])}` : 'تقرير الشراكات'), sub: rptVal('rep.sub', `${D.settings.org.dept} — ${D.settings.org.name}`), date: fmtDate(isoDate(now)), stats: [[ps.length, ps.length === 1 ? 'شراكة' : 'شراكات في التقرير'], [st.filter((x) => ['active', 'soon'].includes(x)).length, 'سارية حاليًا'], [new Set(ps.map((p) => p.partnerId)).size, 'جهة شريكة']] });
+    add({ t: 'cover', title: rptVal('rep.title', ps.length === 1 ? `تقرير شراكة ${partnerName(ps[0])}` : 'تقرير الشراكات'), sub: rptVal('rep.sub', `${D.settings.org.dept} — ${D.settings.org.name}`), date: fmtDate(isoDate(now)), stats: [[ps.length, ps.length === 1 ? 'شراكة' : ps.length === 2 ? 'شراكتان في التقرير' : ps.length <= 10 ? 'شراكات في التقرير' : 'شراكة في التقرير'], [st.filter((x) => ['active', 'soon'].includes(x)).length, 'سارية حاليًا'], [new Set(ps.filter((p) => !p.isDraft && p.stage !== 'cancel').map((p) => p.partnerId).filter(Boolean)).size, 'جهة شريكة']] });
   }
   if (rptOn('toc') && ps.length > 1) chunk(ps, 9).forEach((part, i, all) => add({ t: 'toc', kicker: D.settings.org.dept, title: 'فهرس المحتويات' + (all.length > 1 ? ` (${i + 1}/${all.length})` : ''), rows: part, off: i * 9 }));
   if (rptOn('portfolio') && ps.length > 1) add({ t: 'portfolio', kicker: D.settings.org.dept, title: 'لمحة عن المحفظة المختارة', all: ps });
@@ -142,7 +142,7 @@ function rptSlides() {
       const st = pStatus(p), dl = daysLeft(p);
       const stPh = { active: 'سارية حاليًا', soon: `سارية وتقترب من الانتهاء`, ended: 'منتهية', upcoming: 'موقّعة ولم يبدأ سريانها بعد', sign: 'بانتظار التوقيع', prep: 'قيد الإعداد', hold: 'معلّقة', cancel: 'ملغاة', nodates: 'دون تواريخ مسجلة' }[st] || statusLabel(st);
       const own = (p.owners || []).join(' و'), dep = (p.departments || []).join('، ');
-      const auto = `شراكة مع ${pr ? pr.name : name}${pSector(p) ? ` (القطاع ${pSector(p)})` : ''}${p.classification ? ` بموجب ${p.classification}` : ''}، وهي ${stPh}.${p.startDate && p.endDate ? ` تمتد من ${fmtDate(p.startDate)} إلى ${fmtDate(p.endDate)}${dl !== null && dl >= 0 ? `، ويتبقى على انتهائها ${dl} يومًا` : ''}.` : ''} تتضمن ${coop.length} ${coop.length === 1 ? 'مجال تعاون' : 'مجالات تعاون'} و${outs.length} ${outs.length === 1 ? 'مخرجًا مستهدفًا' : 'مخرجات مستهدفة'}${own ? `، ويتولى متابعتها ${own} من إدارة الشراكات` : ''}${dep ? ` بالتقاطع مع ${dep}` : ''}.${p.highlight && p.highlight.value ? ` ومن أبرز نتائجها: ${p.highlight.value} ${p.highlight.label || ''}.` : ''}`;
+      const auto = `شراكة مع ${pr ? pr.name : name}${pSector(p) ? ` (القطاع ${pSector(p)})` : ''}${p.classification ? ` بموجب ${p.classification}` : ''}، وهي ${stPh}.${p.startDate && p.endDate ? ` تمتد من ${fmtDate(p.startDate)} إلى ${fmtDate(p.endDate)}${dl !== null && dl >= 0 ? `، ويتبقى على انتهائها ${dl} يومًا` : ''}.` : ''} تتضمن ${plural(coop.length, 'مجال تعاون واحد', 'مجالا تعاون', 'مجالات تعاون', 'مجال تعاون')} و${plural(outs.length, 'مخرج مستهدف واحد', 'مخرجان مستهدفان', 'مخرجات مستهدفة', 'مخرجًا مستهدفًا')}${own ? `، ويتولى متابعتها ${own} من إدارة الشراكات` : ''}${dep ? ` بالتقاطع مع ${dep}` : ''}.${p.highlight && p.highlight.value ? ` ومن أبرز نتائجها: ${p.highlight.value} ${p.highlight.label || ''}.` : ''}`;
       add({ t: 'exec', ...head, p, text: rptVal(`${id}.exec`, auto), top: coop.slice(0, 3).map((it, k) => ({ k, s: rptVal(`${id}.exec.top.${k}`, it.t || it.x) })), coopN: coop.length, outsN: outs.length });
     }
     if (rptOn('overview')) add({ t: 'overview', ...head, p, pr, counts: [[coop.length, 'مجالات التعاون'], [outs.length, 'المخرجات المستهدفة'], [(p.departments || []).length, 'الإدارات المتقاطعة'], [files.length, 'الملفات المرفقة'], [photos.length, 'صور الشراكة']], hlv: rptVal(`${id}.hlv`, (p.highlight && p.highlight.value) || ''), hll: rptVal(`${id}.hll`, (p.highlight && p.highlight.label) || '') });
@@ -222,12 +222,14 @@ function specFor(s, i, total) {
       rows.slice(0, maxRows).forEach((r, k) => { const yy = y + 38 + k * 34, lw2 = 170, tw = w - 44 - lw2 - 50; E.push(P.text(x + w - 22 - lw2, yy, lw2, 26, r.l, { size: fitSize(r.l, lw2, 20, 14, 10, 1.2), valign: 'middle', lh: 1.2 }), P.rect(x + 22 + 40, yy + 7, tw, 12, '#E8EEEC', { r: 6 }), P.rect(x + 22 + 40 + tw * (1 - r.n / max), yy + 7, Math.max(8, tw * r.n / max), 12, r.c || color, { r: 6 }), P.text(x + 22, yy, 34, 26, String(r.n), { size: 15, bold: true, align: 'left', valign: 'middle', lh: 1.2 })); });
     };
     const cw = (SW - 2 * MX - 16) / 2;
-    const stRows = ST_ORDER.map((k) => ({ l: statusLabel(k), n: nd.filter((p) => pStatus(p) === k).length, c: STC2(k) })).filter((r) => r.n);
+    const stRows = [...ST_ORDER, 'draft'].map((k) => ({ l: statusLabel(k), n: nd.filter((p) => pStatus(p) === k).length, c: STC2(k) })).filter((r) => r.n);
     const secRows = Object.entries(nd.reduce((m, p) => { const k = pSector(p) || 'غير محدد'; m[k] = (m[k] || 0) + 1; return m; }, {})).map(([l, n]) => ({ l, n }));
     const catRows = Object.entries(nd.reduce((m, p) => { (p.categories && p.categories.length ? p.categories : ['غير مصنّف']).forEach((c) => { m[c] = (m[c] || 0) + 1; }); return m; }, {})).map(([l, n]) => ({ l, n })).sort((a, b) => b.n - a.n);
     const xr = rx(MX, cw);
-    E.push(card(xr, BY, cw, BH)); bars(xr, BY + 18, cw, 'توزيع الحالات', stRows, RC.petrol2, 5); bars(xr, BY + 18 + 38 + 5 * 34 + 24, cw, 'حسب قطاع الجهة', secRows, RC.gold, 4);
-    E.push(card(MX, BY, cw, BH)); bars(MX, BY + 18, cw, 'حسب تصنيف الشراكة', catRows, RC.mint, 5);
+    /* لا يُسقط أي رقم: ما زاد عن عدد الصفوف يُجمع في «أخرى» فيبقى المجموع مطابقًا */
+    const cap = (rows, n, l) => (rows.length <= n ? rows : [...rows.slice(0, n - 1), { l, n: rows.slice(n - 1).reduce((t, r) => t + r.n, 0), c: '#8A9A93' }]);
+    E.push(card(xr, BY, cw, BH)); bars(xr, BY + 18, cw, 'توزيع الحالات', cap(stRows.length > 5 ? stRows.slice().sort((a2, b2) => b2.n - a2.n) : stRows, 5, 'حالات أخرى'), RC.petrol2, 5); bars(xr, BY + 18 + 38 + 5 * 34 + 24, cw, 'حسب قطاع الجهة', cap(secRows.sort((a2, b2) => b2.n - a2.n), 4, 'قطاعات أخرى'), RC.gold, 4);
+    E.push(card(MX, BY, cw, BH)); bars(MX, BY + 18, cw, 'حسب تصنيف الشراكة', cap(catRows, 5, 'تصنيفات أخرى'), RC.mint, 5);
     const t0 = today(), soon = nd.filter((p) => p.endDate && parseDate(p.endDate) >= t0).sort((a, b) => (a.endDate < b.endDate ? -1 : 1)).slice(0, 4);
     const ey = BY + 18 + 38 + 5 * 34 + 24;
     E.push(P.text(MX + 22, ey, cw - 44, 28, 'أقرب الاستحقاقات', { size: 17, bold: true, color: RC.priT, lh: 1.3 }));
@@ -255,7 +257,7 @@ function specFor(s, i, total) {
       E.push(P.text(MX + bw + 150, y, W - bw - 150 - 90, rh, g.t, { size: fitSize(g.t, W - bw - 240, rh - 16, 16, 11, 1.35), bold: true, color: on ? RC.ink : RC.mut, valign: 'middle', lh: 1.35 }));
       E.push(P.rect(MX + 130, y + rh / 2 - 6, bw, 12, RC.track, { r: 6 }));
       if (on) E.push(P.rect(MX + 130 + bw * (1 - g.ps.length / maxG), y + rh / 2 - 6, Math.max(10, bw * g.ps.length / maxG), 12, RC.petrol2, { r: 6 }));
-      E.push(P.text(MX + 18, y, 104, rh, on ? `${g.ps.length} ${g.ps.length === 1 ? 'شراكة' : 'شراكات'}\n${gi}/${g.inits.length} مبادرات` : 'فجوة\nبلا شراكات', { size: 14, bold: true, color: on ? RC.priT : RC.clay, align: 'left', valign: 'middle', lh: 1.4, firstBold: true }));
+      E.push(P.text(MX + 18, y, 104, rh, on ? `${plural(g.ps.length, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة')}\n${gi}/${g.inits.length} مبادرات` : 'فجوة\nبلا شراكات', { size: 14, bold: true, color: on ? RC.priT : RC.clay, align: 'left', valign: 'middle', lh: 1.4, firstBold: true }));
     });
     return frame(E, s, s.title, i, total);
   }
@@ -365,7 +367,7 @@ function specFor(s, i, total) {
   }
   if (s.t === 'summary') {
     const st = s.all.map(pStatus);
-    const stats = [[s.all.length, 'شراكة'], [st.filter((x) => ['active', 'soon'].includes(x)).length, 'سارية'], [st.filter((x) => x === 'soon').length, 'تنتهي قريبًا'], [st.filter((x) => x === 'ended').length, 'منتهية'], [new Set(s.all.map((p) => p.partnerId)).size, 'جهة شريكة']];
+    const stats = [[s.all.length, 'شراكة'], [st.filter((x) => ['active', 'soon'].includes(x)).length, 'سارية'], [st.filter((x) => x === 'soon').length, 'تنتهي قريبًا'], [st.filter((x) => x === 'ended').length, 'منتهية'], [new Set(s.all.filter((p) => !p.isDraft && p.stage !== 'cancel').map((p) => p.partnerId).filter(Boolean)).size, 'جهة شريكة']];
     const tw = (SW - 2 * MX - 4 * 14) / 5;
     stats.forEach(([n, l], k) => { const x = rx(MX + k * (tw + 14), tw); E.push(card(x, BY, tw, 84), P.text(x + 18, BY + 10, tw - 36, 42, String(n), { size: 32, bold: true, color: RC.priT, lh: 1.25 }), P.text(x + 18, BY + 52, tw - 36, 22, l, { size: 14, color: RC.mut, lh: 1.3 })); });
     const cols = [['الجهة', 420], ['تصنيف المذكرة', 170], ['الحالة', 140], ['البدء', 140], ['الانتهاء', 140], ['المتبقي', SW - 2 * MX - 1010]];
@@ -501,7 +503,7 @@ function specFor(s, i, total) {
       const col = k % 2, row = Math.floor(k / 2), x = rx(MX + col * (cw + gap), cw), y = BY + row * (ch + gap);
       E.push(card(x, y, cw, ch), P.text(x + 72, y + 16, cw - 94, 28, cat, { size: 18, bold: true, color: RC.priT, lh: 1.3 }), ...badge(x + 22, y + 12, 38, list.length, RC.goldBg, '#7A5715'));
       list.slice(0, 4).forEach((a, j) => { const yy = y + 58 + j * 40; E.push(P.rect(x + 22, yy, cw - 44, 34, RC.page, { r: 8 }), P.text(x + 170, yy, cw - 206, 34, a.name, { size: fitSize(a.name, cw - 206, 18, 14, 10, 1.2), bold: true, valign: 'middle', lh: 1.2 }), P.text(x + 34, yy, 128, 34, `${fmtDate(a.addedAt || a.at, 'short')} · ${fmtSize(a.size || 0)}`, { size: 11, color: RC.mut, align: 'left', valign: 'middle', lh: 1.2 })); });
-      if (list.length > 4) E.push(P.text(x + 22, y + ch - 28, cw - 44, 20, `و${list.length - 4} ملفات أخرى`, { size: 12, color: RC.mut, lh: 1.3 }));
+      if (list.length > 4) E.push(P.text(x + 22, y + ch - 28, cw - 44, 20, `و${plural(list.length - 4, 'ملف آخر', 'ملفان آخران', 'ملفات أخرى', 'ملفًا آخر')}`, { size: 12, color: RC.mut, lh: 1.3 }));
     });
     return frame(E, s, s.title, i, total);
   }
@@ -599,17 +601,17 @@ function renderReports(el, r) {
     const cb = $('[data-rall]', el); cb.checked = !!allOn; cb.indeterminate = !allOn && someOn;
     $('#rpAllL', el).textContent = `تحديد الكل (${L_.length})`;
     $('#rpCount', el).textContent = `محدد ${RPT.ids.length} من ${base().length}`;
-    $('#rpPDl', el).textContent = RPT.ids.length ? (RPT.ids.length === 1 ? partnerName(D.partnerships.find((p) => p.id === RPT.ids[0])) : `${RPT.ids.length} شراكات محددة`) : 'اختر الشراكات…';
+    $('#rpPDl', el).textContent = RPT.ids.length ? (RPT.ids.length === 1 ? partnerName(D.partnerships.find((p) => p.id === RPT.ids[0])) : `${plural(RPT.ids.length, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة')} محددة`) : 'اختر الشراكات…';
     $('#rpChips', el).innerHTML = RPT.ids.slice(0, 12).map((id) => { const p = D.partnerships.find((x) => x.id === id); return p ? `<span class="rp-chip">${esc(partnerName(p))}<button type="button" data-rx="${id}" title="إزالة" aria-label="إزالة">${icon('x')}</button></span>` : ''; }).join('') + (RPT.ids.length > 12 ? `<span class="rp-chip more">+${RPT.ids.length - 12}</span>` : '');
   };
   const drawDD = () => {
     const avail = RPT_SECTIONS.filter((s) => !s.internal || can('view.internal'));
-    $('#rpDDl', el).textContent = `${avail.filter((s) => RPT.sections.includes(s.k)).length} من ${avail.length} مكونات`;
+    $('#rpDDl', el).textContent = `${avail.filter((s) => RPT.sections.includes(s.k)).length} من ${plural(avail.length, 'مكوّن واحد', 'مكوّنان', 'مكونات', 'مكوّنًا')}`;
     $('#rpDDm', el).innerHTML = `<div class="rp-ddh"><button class="linkbtn" data-rsall type="button">تحديد الكل</button><button class="linkbtn" data-rsnone type="button">إلغاء الكل</button></div>` + ['التقرير', 'الشراكة'].map((g) => `<div class="rp-ddg">${g === 'التقرير' ? 'على مستوى التقرير' : 'لكل شراكة'}</div>${avail.filter((s) => s.g === g).map((s) => `<label class="rp-ddo"><input type="checkbox" data-rsec="${s.k}" ${RPT.sections.includes(s.k) ? 'checked' : ''}><span>${esc(s.l)}</span></label>`).join('')}`).join('');
   };
   const drawPicks = () => {
     $('#rxPresets', el).innerHTML = `<a class="rx-kind mk mk-entry" href="#/reports/marketing"><span class="rk-art" aria-hidden="true">${MK_RINGS}<b>${nf(liveCounts().partners)}</b></span><span class="rk-b"><b>${icon('play')}العرض المرئي</b><span class="rk-d">عرض سينمائي متحرك يحكي قصة الشراكات وأثرها بالصور والأرقام، لكل الشراكات أو لشراكة واحدة.</span><small class="rk-n">للشركاء والجمهور والمناسبات · عرض بملء الشاشة وتنزيل فيديو</small></span><span class="rk-go">افتح ${icon('chevL')}</span></a>`
-      + RPT_PRESETS.map((pr) => { const on = rptPresetOn(pr), n = (pr.secs || RPT_SECTIONS.map((s) => s.k)).length; return `<button type="button" class="rx-kind ${pr.k} ${on ? 'on' : ''}" data-rpreset="${pr.k}"><span class="rk-art a-${pr.k}" aria-hidden="true"><i></i><i></i><i></i></span><span class="rk-b"><b>${icon(pr.ic)}${esc(pr.t)}</b><span class="rk-d">${esc(pr.d)}</span><small class="rk-n">${esc(pr.who)} · ${esc(pr.use)} · ${n} مكونات</small></span>${on ? `<span class="rx-on">${icon('check')}</span>` : ''}</button>`; }).join('');
+      + RPT_PRESETS.map((pr) => { const on = rptPresetOn(pr), n = (pr.secs || RPT_SECTIONS.map((s) => s.k)).length; return `<button type="button" class="rx-kind ${pr.k} ${on ? 'on' : ''}" data-rpreset="${pr.k}"><span class="rk-art a-${pr.k}" aria-hidden="true"><i></i><i></i><i></i></span><span class="rk-b"><b>${icon(pr.ic)}${esc(pr.t)}</b><span class="rk-d">${esc(pr.d)}</span><small class="rk-n">${esc(pr.who)} · ${esc(pr.use)} · ${plural(n, 'مكوّن واحد', 'مكوّنان', 'مكونات', 'مكوّنًا')}</small></span>${on ? `<span class="rx-on">${icon('check')}</span>` : ''}</button>`; }).join('');
     const all = base();
     $('#rxQuick', el).innerHTML = RPT_QUICK.map(([k, l, f]) => { const ids = all.filter(f).map((p) => p.id); const on = ids.length && ids.length === RPT.ids.length && ids.every((id) => RPT.ids.includes(id)); return `<button type="button" class="rx-q ${on ? 'on' : ''}" data-rquick="${k}" ${ids.length ? '' : 'disabled'}><b>${ids.length}</b><span>${esc(l)}</span></button>`; }).join('') + `<span class="rx-q-note">${RPT.ids.length ? `محدد الآن: <b>${RPT.ids.length}</b>` : 'لم تُحدَّد شراكات بعد'}</span>`;
   };
@@ -654,7 +656,7 @@ function renderReports(el, r) {
   el.addEventListener('keydown', (e) => { const t = e.target.closest && e.target.closest('[data-ek]'); if (t && e.key === 'Enter' && /^(rep\.|.*\.(name|hlv|hll|tag|quote)$)/.test(t.dataset.ek)) e.preventDefault(); });
   el.addEventListener('click', async (e) => {
     const pre = e.target.closest('[data-rpreset]');
-    if (pre) { const P_ = RPT_PRESETS.find((x) => x.k === pre.dataset.rpreset); RPT.sections = (P_.secs || RPT_SECTIONS.map((s) => s.k)).slice(); drawDD(); drawPreview(); toast(`قالب «${P_.t}»: ${RPT.sections.length} مكونات`); return; }
+    if (pre) { const P_ = RPT_PRESETS.find((x) => x.k === pre.dataset.rpreset); RPT.sections = (P_.secs || RPT_SECTIONS.map((s) => s.k)).slice(); drawDD(); drawPreview(); toast(`قالب «${P_.t}»: ${plural(RPT.sections.length, 'مكوّن واحد', 'مكوّنان', 'مكونات', 'مكوّنًا')}`); return; }
     const qk = e.target.closest('[data-rquick]');
     if (qk) { const f = RPT_QUICK.find((x) => x[0] === qk.dataset.rquick)[2]; RPT.ids = base().filter(f).map((p) => p.id); drawList(); drawPreview(); return; }
     if (e.target.closest('[data-rpptx2]')) { const b0 = $('[data-rpptx]', el); if (b0) b0.click(); return; }

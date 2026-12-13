@@ -182,7 +182,7 @@ function mediaUploadDlg(pid = '') {
       }
       if (!n) return;
       await Repo.save('partnerships', p);
-      await Repo.log('update', 'partnership', p.id, partnerName(p), `رفع ${n} ${n === 1 ? 'صورة' : 'صور'} من مركز الصور (${cat})`);
+      await Repo.log('update', 'partnership', p.id, partnerName(p), `رفع ${plural(n, 'صورة واحدة', 'صورتان', 'صور', 'صورة')} من مركز الصور (${cat})`);
       toast(`حُفظت ${plural(n, 'صورة واحدة', 'صورتان', 'صور', 'صورة')} في شراكة «${partnerName(p)}»`);
       m.close(true);
     };

@@ -14,7 +14,7 @@ function stratMapHTML(S) {
   const hero = `<section class="sgv-hero">
     <div class="sgv-hero-t"><span class="sgv-eye">الارتباط الاستراتيجي للمحفظة</span>
       <h2><b>${S.linked.length}</b> من ${S.total} شراكة تخدم أهداف المؤسسة</h2>
-      <p>${S.goalsOn} من ${S.goals.length} أهداف تخدمها شراكات · ${S.initsOn} من ${S.initsAll} مبادرة · ${S.initsAll - S.initsOn ? `${S.initsAll - S.initsOn} مبادرة بلا شراكات` : 'كل المبادرات مغطاة'}</p>
+      <p>${S.goalsOn} من ${S.goals.length} أهداف تخدمها شراكات · ${S.initsOn} من ${S.initsAll} مبادرة · ${S.initsAll - S.initsOn ? `${plural(S.initsAll - S.initsOn, 'مبادرة واحدة', 'مبادرتان', 'مبادرات', 'مبادرة')} بلا شراكات` : 'كل المبادرات مغطاة'}</p>
       <div class="sgv-dist" role="img" aria-label="توزيع الشراكات على الأهداف">${S.goals.map((g) => g.ps.length ? `<i style="flex:${g.ps.length};background:${sgCol(g.k)}" title="${esc(g.k)}: ${g.ps.length}"><span>${esc(g.k)}</span><b>${g.ps.length}</b></i>` : '').join('')}</div>
       <div class="sgv-leg">${S.goals.map((g) => `<span><i style="background:${sgCol(g.k)}"></i>${esc(g.k)} <b>${Math.round(g.ps.length / L * 100)}%</b></span>`).join('')}</div></div>
     <div class="sgv-ring">${sgRing(pct, 150, 12)}<div><b>${Math.round(pct * 100)}%</b><span>تغطية المحفظة</span></div></div>
@@ -56,7 +56,7 @@ function stratPrintHTML(S) {
     <footer class="sgp-f"><span>${esc(o.platform)}</span><span>المصدر: سجلات المنظومة لحظة الطباعة</span></footer></div>`;
   const pages = [];
   for (let k = 0; k < S.goals.length; k += 2) {
-    pages.push(`<div class="sgp-pg">${head('الأهداف والمبادرات والشراكات')}<div class="sgp-gs">${S.goals.slice(k, k + 2).map((g) => `<section class="sgp-g" style="--gc:${sgCol(g.k)}"><h3><span class="sgp-code" style="background:${sgCol(g.k)}">${esc(g.k)}</span>${esc(g.t)}<em>${g.ps.length} ${g.ps.length === 1 ? 'شراكة' : 'شراكات'}</em></h3>
+    pages.push(`<div class="sgp-pg">${head('الأهداف والمبادرات والشراكات')}<div class="sgp-gs">${S.goals.slice(k, k + 2).map((g) => `<section class="sgp-g" style="--gc:${sgCol(g.k)}"><h3><span class="sgp-code" style="background:${sgCol(g.k)}">${esc(g.k)}</span>${esc(g.t)}<em>${plural(g.ps.length, 'شراكة واحدة', 'شراكتان', 'شراكات', 'شراكة')}</em></h3>
         <table class="sgp-t sm"><tbody>${g.inits.map((i) => `<tr class="${i.ps.length ? '' : 'gap'}"><td class="sgp-ic">${esc(i.c.split('.')[1] || '')}</td><td class="sgp-in">${esc(i.t)}</td><td class="c"><b>${i.ps.length || '—'}</b></td><td>${i.ps.length ? i.ps.map(pname).join('، ') : '<span class="sgp-gap">فجوة</span>'}</td></tr>`).join('')}
         ${g.noInit.length ? `<tr><td class="sgp-ic">—</td><td class="sgp-in">تخدم الهدف كاملًا</td><td class="c"><b>${g.noInit.length}</b></td><td>${g.noInit.map(pname).join('، ')}</td></tr>` : ''}</tbody></table></section>`).join('')}</div>
       <footer class="sgp-f"><span>${esc(o.platform)}</span><span>${k / 2 + 2}</span></footer></div>`);
