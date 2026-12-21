@@ -120,7 +120,7 @@ function setShareTab(b) {
         <div class="sh-secs ex">${SHARE_EXTRAS.map((s) => `<label class="check"><input type="checkbox" data-shsec="${s.k}" ${st.secs.has(s.k) ? 'checked' : ''}><span>${esc(s.l)}</span></label>`).join('')}</div></div>
       ${st.err ? `<div class="note warn">${icon('alert')}<span>${esc(st.err)}</span></div>` : ''}
       <button type="button" class="btn primary" data-shmake ${ex && (st.full || SHARE_SECTIONS.some((s) => st.secs.has(s.k))) ? '' : 'disabled'}>${icon('plus')} إنشاء الرابط</button>
-      ${st.made ? `<div class="sh-made"><b>${icon('check')} الرابط جاهز — انسخه الآن، فلا يُعرض مرة أخرى</b><div class="sh-url"><input class="in" readonly value="${esc(st.made)}" id="shUrl"><button type="button" class="btn" data-shcopy>${icon('copy')} نسخ</button></div><small>من يفتحه يرى الأقسام المختارة فقط دون أي تعديل، حتى انتهاء المدة أو إيقافه من القائمة أدناه.</small></div>` : ''}
+      ${st.made ? `<div class="sh-made"><b>${icon('check')} الرابط جاهز — يمكنك عرضه ونسخه لاحقًا من القائمة أدناه</b><div class="sh-url"><input class="in" readonly value="${esc(st.made)}" id="shUrl"><button type="button" class="btn" data-shcopy>${icon('copy')} نسخ</button></div><small>من يفتحه يرى الأقسام المختارة فقط دون أي تعديل، حتى انتهاء المدة أو إيقافه من القائمة أدناه.</small></div>` : ''}
     </div></div>
     <div class="panel"><div class="panel-h"><h3>الروابط المُنشأة</h3><span class="sub">${st.list ? st.list.length : '…'}</span></div><div class="panel-b">${shareListHTML(st.list)}</div></div>`;
   };
@@ -141,6 +141,21 @@ function setShareTab(b) {
         await Repo.log('share.create', 'share', r.id, st.label.trim() || 'رابط اطلاع', `حتى ${fmtDT(ex.toISOString())} · ${st.full ? 'اطلاع كامل' : secs.length + ' أقسام'}`);
       } catch (err) { st.err = { forbidden: 'إنشاء روابط الاطلاع متاح لإدارة الشراكات ومدير النظام.', bad_expiry: 'مدة الرابط غير صحيحة (أقصى 90 يومًا).' }[err.code] || 'تعذّر إنشاء الرابط.'; }
       await load(); return;
+    }
+    const sh = e.target.closest('[data-shshow]'), ri = e.target.closest('[data-shreissue]');
+    if (ri && !(await confirmDlg('هذا الرابط أُنشئ قبل حفظ الروابط فلا يمكن عرضه. إصدار رابط جديد بنفس الأقسام والمدة؟ سيتوقف الرابط القديم عن الفتح.', { ok: 'إصدار رابط جديد' }))) return;
+    if (sh || ri) {
+      const id = (sh || ri).dataset.shshow || (ri && ri.dataset.shreissue);
+      try {
+        const r = await Cloud.rpc(sh ? 'shk_share_reveal' : 'shk_share_reissue', { p_token: Cloud.token(), p_id: id });
+        if (ri) await Repo.log('share.reissue', 'share', id, 'رابط اطلاع', 'أُصدر رابط جديد بنفس الإعدادات');
+        const url = shareLink(r.token);
+        const m = Modal.open({ title: (sh && sh.dataset.lbl) || 'رابط الاطلاع', size: 'sm', body: `<p class="small muted" style="margin-bottom:10px">بلا كلمة مرور · للاطلاع فقط حتى انتهاء المدة أو الإيقاف.</p><div class="sh-url"><input class="in" readonly value="${esc(url)}" id="shUrl2"><button type="button" class="btn primary" data-shcopy2>${icon('copy')} نسخ</button></div>`, foot: '<button class="btn" data-mclose>إغلاق</button>' });
+        const inp = $('#shUrl2', m.el); inp.focus(); inp.select();
+        $('[data-shcopy2]', m.el).addEventListener('click', async () => { inp.select(); try { await navigator.clipboard.writeText(url); } catch (_) { document.execCommand('copy'); } toast('نُسخ الرابط'); });
+        if (ri) await load();
+      } catch (err) { toast(err.status === 404 ? 'عرض الرابط يحتاج تحديث الخادم (share_reveal.sql)' : err.code === 'not_live' ? 'الرابط منتهٍ أو موقوف' : err.code === 'no_link' ? 'هذا الرابط أُنشئ قبل حفظ الروابط' : 'تعذّر عرض الرابط', 'err'); }
+      return;
     }
     const xt = e.target.closest('[data-shext]');
     if (xt) {
@@ -188,7 +203,7 @@ function shareListHTML(list) {
       <td><div class="sh-tags">${(x.sections || []).map((k) => `<em>${esc(lab(k).split(' ')[0] === 'إظهار' ? 'بيانات التواصل' : lab(k))}</em>`).join('')}</div></td>
       <td class="small">${esc(fmtDT(x.expires))}</td><td class="small">${x.opens ? `${nf(x.opens)} مرة${x.last ? `<small class="muted xs" style="display:block">آخرها ${esc(fmtDT(x.last))}</small>` : ''}` : '—'}</td>
       <td>${x.revoked ? '<span class="chip">موقوف</span>' : live ? '<span class="chip ok">سارٍ</span>' : '<span class="chip">منتهٍ</span>'}</td>
-      <td><div class="sh-acts">${!x.revoked ? `<button type="button" class="btn sm ghost" data-shext="${esc(x.id)}" data-exp="${esc(x.expires)}">${icon('history')} تمديد</button>` : ''}${live ? `<button type="button" class="btn sm ghost" data-shrevoke="${esc(x.id)}">${icon('x')} إيقاف</button>` : `<button type="button" class="btn sm ghost danger" data-shdel="${esc(x.id)}">${icon('trash')} حذف</button>`}</div></td></tr>`;
+      <td><div class="sh-acts">${live ? (x.has_link ? `<button type="button" class="btn sm ghost" data-shshow="${esc(x.id)}" data-lbl="${esc(x.label || '')}">${icon('link')} الرابط</button>` : `<button type="button" class="btn sm ghost" data-shreissue="${esc(x.id)}" title="رابط أُنشئ قبل حفظ الروابط: يُصدر رابط جديد بنفس الأقسام والمدة">${icon('link')} رابط جديد</button>`) : ''}${!x.revoked ? `<button type="button" class="btn sm ghost" data-shext="${esc(x.id)}" data-exp="${esc(x.expires)}">${icon('history')} تمديد</button>` : ''}${live ? `<button type="button" class="btn sm ghost" data-shrevoke="${esc(x.id)}">${icon('x')} إيقاف</button>` : `<button type="button" class="btn sm ghost danger" data-shdel="${esc(x.id)}">${icon('trash')} حذف</button>`}</div></td></tr>`;
   }).join('')}</tbody></table></div>
-    <div class="sh-foot"><p class="xs muted">لا يُحفظ الرابط نفسه على الخادم؛ لإرساله مرة أخرى أنشئ رابطًا جديدًا. لحذف رابط سارٍ أوقفه أولًا.</p>${list.some((x) => x.revoked || new Date(x.expires) <= new Date()) ? `<button type="button" class="btn sm ghost danger" data-shdelall>${icon('trash')} حذف كل الروابط المنتهية والموقوفة</button>` : ''}</div>`;
+    <div class="sh-foot"><p class="xs muted">اضغط «الرابط» لعرضه ونسخه في أي وقت ما دام ساريًا. لحذف رابط سارٍ أوقفه أولًا.</p>${list.some((x) => x.revoked || new Date(x.expires) <= new Date()) ? `<button type="button" class="btn sm ghost danger" data-shdelall>${icon('trash')} حذف كل الروابط المنتهية والموقوفة</button>` : ''}</div>`;
 }
