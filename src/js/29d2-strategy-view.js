@@ -10,16 +10,6 @@ const sgRing = (pct, size = 120, stroke = 10, col = '#E6C786', track = 'rgba(255
 const sgLogo = (p) => { const pr = partnerById(p.partnerId), s = pStrat(p); return `<a class="sgv-lg ${s.src === 'auto' ? 'auto' : ''}" href="#/partnerships/${p.id}" title="${esc(partnerName(p))}${s.src === 'auto' ? ' — مقترح آلي' : ''}">${plateHTML(pr, 36)}</a>`; };
 
 function stratMapHTML(S) {
-  const pct = S.total ? S.linked.length / S.total : 0, L = Math.max(1, S.linked.length);
-  const hero = `<section class="sgv-hero">
-    <div class="sgv-hero-t"><span class="sgv-eye">الارتباط الاستراتيجي للمحفظة</span>
-      <h2><b>${S.linked.length}</b> من ${S.total} شراكة تخدم أهداف المؤسسة</h2>
-      <p>${S.goalsOn} من ${S.goals.length} أهداف تخدمها شراكات · ${S.initsOn} من ${S.initsAll} مبادرة · ${S.initsAll - S.initsOn ? `${plural(S.initsAll - S.initsOn, 'مبادرة واحدة', 'مبادرتان', 'مبادرات', 'مبادرة')} بلا شراكات` : 'كل المبادرات مغطاة'}</p>
-      <div class="sgv-dist" role="img" aria-label="توزيع الشراكات على الأهداف">${S.goals.map((g) => g.ps.length ? `<i style="flex:${g.ps.length};background:${sgCol(g.k)}" title="${esc(g.k)}: ${g.ps.length}"><span>${esc(g.k)}</span><b>${g.ps.length}</b></i>` : '').join('')}</div>
-      <div class="sgv-leg">${S.goals.map((g) => `<span><i style="background:${sgCol(g.k)}"></i>${esc(g.k)} <b>${Math.round(g.ps.length / L * 100)}%</b></span>`).join('')}</div></div>
-    <div class="sgv-ring">${sgRing(pct, 150, 12)}<div><b>${Math.round(pct * 100)}%</b><span>تغطية المحفظة</span></div></div>
-    ${S.pending.length ? `<div class="sgv-pend">${icon('alert')} ${S.pending.length} ارتباطًا مقترحًا آليًا بانتظار الاعتماد — <a href="#" data-sgv="rv">مراجعة الربط</a></div>` : ''}
-  </section>`;
   const goals = S.goals.map((g) => {
     const c = sgCol(g.k), on = g.inits.filter((i) => i.ps.length).length;
     return `<section class="sgv-g ${g.ps.length ? '' : 'gap'}" style="--gc:${c}">
@@ -38,7 +28,7 @@ function stratMapHTML(S) {
   }).join('');
   const un = `<section class="sgv-un"><h3>${icon('flag')} شراكات لا تحقق 75% من أي هدف أو مبادرة <span>${S.unlinked.length}</span></h3>
     ${S.unlinked.length ? `<div class="sg-ps wrap">${S.unlinked.map((p) => `<span class="sg-unp">${stratChip(p)}${stratMiniHTML(p)}</span>`).join('')}</div>` : '<p class="muted small">كل الشراكات تحقق الحد الأدنى لهدف أو مبادرة.</p>'}</section>`;
-  return hero + `<div class="sgv-goals">${goals}</div>` + un;
+  return stratForestHTML(S) + `<h2 class="fr-more">تفصيل الأهداف والمبادرات</h2><div class="sgv-goals">${goals}</div>` + un;
 }
 
 /* ===== الطباعة: A4 أفقي — صفحة ملخص ثم صفحة لكل هدفين ===== */
