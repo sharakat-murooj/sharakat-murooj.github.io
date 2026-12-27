@@ -8,7 +8,7 @@ SUM = "stratSummary(visiblePartnerships().filter(p=>!p.isDraft&&p.stage!=='cance
 async def page(b, vp, **k):
     pg = await (await b.new_context(viewport=vp, **k)).new_page(); pg.errs = []
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))
-    await pg.goto(URL); await pg.wait_for_selector('#main .page'); await pg.evaluate("location.hash='#/strategy'")
+    await pg.goto(URL); await pg.wait_for_selector('#main .page'); await pg.evaluate("localStorage.setItem('shk_strat_look','forest');location.hash='#/strategy'")
     await pg.wait_for_selector('#stratForest .fr-f'); await pg.wait_for_timeout(800); return pg
 async def desktop(b):
     pg = await page(b, {'width': 1500, 'height': 950}); E = pg.evaluate

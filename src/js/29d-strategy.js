@@ -179,17 +179,18 @@ function renderStrategy(el) {
     const crit = `<div class="sg-crit">${stratGoals().map((g) => `<section class="sg-g"><header><span class="sg-code">${esc(g.k)}</span><h3>${esc(g.t)}</h3>${canLists ? `<button type="button" class="icon-btn" data-sgedit="${g.k}" title="تعديل البنود">${icon('edit')}</button>` : ''}</header>
         <ol class="sg-cl">${stratItems(g.k).map((it) => `<li>${esc(it.t)}</li>`).join('')}</ol>
         ${g.inits.map((i) => `<div class="sg-ci"><div class="sg-ci-h"><em>${esc(i.c.split('.')[1])}</em><b>${esc(i.t)}</b>${canLists ? `<button type="button" class="icon-btn sm" data-sgedit="${i.c}" title="تعديل البنود">${icon('edit')}</button>` : ''}</div>${STRAT_CHANNEL_NOTE[i.c] ? `<p class="sg-chn">${icon('info')} تُحسب تلقائيًا أيضًا: ${esc(STRAT_CHANNEL_NOTE[i.c])}، إضافةً إلى الربط الأساسي بقائمة التحقق.</p>` : ''}<ol class="sg-cl">${stratItems(i.c).map((it) => `<li>${esc(it.t)}</li>`).join('')}</ol></div>`).join('')}</section>`).join('')}</div>`;
-    const fresh = !$('#stratForest');
+    const fresh = !$('#stratForest,#stratDial');
     el.innerHTML = `<div class="ph"><div><h1>الارتباط الاستراتيجي</h1><p>كيف تخدم الشراكات أهداف المؤسسة ومبادراتها. لكل هدف ومبادرة قائمة تحقق من أربعة عناصر؛ تُعدّ الشراكة تابعة إذا حققت 75% منها على الأقل.</p></div>
       <div class="ph-actions"><div class="seg sg-vw"><button type="button" data-sgv="map" class="${st.view === 'map' ? 'on' : ''}">${icon('flag')} الخريطة</button><button type="button" data-sgv="rv" class="${st.view === 'rv' ? 'on' : ''}">${icon('check')} مراجعة الربط${S.pending.length ? ` <em class="sg-badge">${S.pending.length}</em>` : ''}</button><button type="button" data-sgv="gaps" class="${st.view === 'gaps' ? 'on' : ''}">${icon('map')} الفجوات</button><button type="button" data-sgv="crit" class="${st.view === 'crit' ? 'on' : ''}">${icon('list')} معايير الربط</button></div><button class="btn" type="button" data-sgprint>${icon('print')} طباعة</button></div></div>
       ${st.view === 'map' ? '' : `<div class="sg-kpis">${kpi(pct + '%', 'من الشراكات تحقق 75% لهدف أو مبادرة', `${S.linked.length} من ${S.total}`, 'pri')}${kpi(`${S.goalsOn}/${S.goals.length}`, 'أهداف تخدمها شراكات', S.goals.length - S.goalsOn ? `${S.goals.length - S.goalsOn} بلا شراكات` : 'كل الأهداف مغطاة')}${kpi(`${S.initsOn}/${S.initsAll}`, 'مبادرات تخدمها شراكات', S.initsAll - S.initsOn ? `${S.initsAll - S.initsOn} فجوة` : '')}${kpi(S.pending.length, 'مقترح آلي بانتظار الاعتماد', S.pending.length ? 'من «مراجعة الربط»' : 'كل الارتباطات معتمدة', S.pending.length ? 'warn' : '')}</div>`}
       ${st.view === 'rv' ? review : st.view === 'crit' ? crit : st.view === 'gaps' ? stratGapsHTML(list) : mapView}`;
     hydrateFiles(el);
-    if (st.view === 'map') stratForestMount(el, S, fresh);
+    if (st.view === 'map') (stratLook() === 'forest' ? stratForestMount : stratDialMount)(el, S, fresh);
   };
   draw();
   el.onclick = async (e) => {
     const v = e.target.closest('[data-sgv]'); if (v) { e.preventDefault(); st.view = v.dataset.sgv; return draw(); }
+    const lk = e.target.closest('[data-sglook]'); if (lk) { try { localStorage.setItem('shk_strat_look', lk.dataset.sglook); } catch (x) { /* لا تخزين */ } $$('#stratForest,#stratDial', el).forEach((x) => x.remove()); return draw(); }
     if (e.target.closest('[data-sgprint]')) return stratPrint(stratSummary(base()));
     if (e.target.closest('[data-sgall]')) {
       const L_ = base().filter((p) => pStrat(p).src === 'auto'); if (!L_.length) return;

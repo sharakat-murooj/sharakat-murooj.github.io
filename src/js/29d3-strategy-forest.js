@@ -96,8 +96,7 @@ function stratForestHTML(S) {
       </div>
     </div>
     <aside class="fr-pn" aria-live="polite"></aside>
-  </section>
-  ${S.pending.length && !App.share ? `<div class="fr-pend">${icon('alert')} ${S.pending.length} ارتباطًا مقترحًا آليًا بانتظار الاعتماد — <a href="#" data-sgv="rv">مراجعة الربط</a></div>` : ''}`;
+  </section>`;
 }
 
 function stratForestMount(el, S, fresh) {

@@ -28,7 +28,7 @@ function stratMapHTML(S) {
   }).join('');
   const un = `<section class="sgv-un"><h3>${icon('flag')} شراكات لا تحقق 75% من أي هدف أو مبادرة <span>${S.unlinked.length}</span></h3>
     ${S.unlinked.length ? `<div class="sg-ps wrap">${S.unlinked.map((p) => `<span class="sg-unp">${stratChip(p)}${stratMiniHTML(p)}</span>`).join('')}</div>` : '<p class="muted small">كل الشراكات تحقق الحد الأدنى لهدف أو مبادرة.</p>'}</section>`;
-  return stratForestHTML(S) + `<h2 class="fr-more">تفصيل الأهداف والمبادرات</h2><div class="sgv-goals">${goals}</div>` + un;
+  return stratSwitchHTML() + (stratLook() === 'forest' ? stratForestHTML(S) : stratDialHTML(S)) + stratPendHTML(S) + `<h2 class="fr-more">تفصيل الأهداف والمبادرات</h2><div class="sgv-goals">${goals}</div>` + un;
 }
 
 /* ===== الطباعة: A4 أفقي — صفحة ملخص ثم صفحة لكل هدفين ===== */

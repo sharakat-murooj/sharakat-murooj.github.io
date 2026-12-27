@@ -9791,6 +9791,52 @@ html.theme-vt::view-transition-old(root),html.theme-vt::view-transition-new(root
   .fr-bar{gap:8px;padding:10px 12px}.fr-sc,.fr-yr{max-width:100%;overflow-x:auto;scrollbar-width:none}.fr-q{max-width:none;margin:0}
   .fr-pn{position:static;width:auto;transform:none;border:0;border-radius:0;display:none;max-height:none}.fr.open .fr-pn{display:flex}.fr-ls{max-height:380px}
 }
+
+/* ===== بوصلة الاستراتيجية (29d4-strategy-dial.js) ===== */
+.sdl-look{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}.sdl-look h2{margin:0;font-size:18px}.sdl-look .seg button{white-space:nowrap}
+.sdl{position:relative;margin-bottom:16px;background:var(--paper);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:var(--r-l);box-shadow:var(--shadow);--rot:0deg;--nd:270deg}
+.sdl-cv{--c:var(--cl)}:root[data-theme="dark"] .sdl-cv{--c:var(--cd)}
+.sdl button{font-family:inherit}.sdl :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.sdl-h{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;padding:20px 28px 16px;border-bottom:1px solid var(--line)}
+.sdl-h h2{margin:0;font-size:clamp(19px,1.8vw,25px);line-height:1.45;color:var(--ink)}.sdl-h h2 b{color:var(--gold);font-size:1.2em}.sdl-h p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.sdl-q{position:relative;display:flex;align-items:center;gap:8px;width:270px;height:40px;padding:0 12px;border:1px solid var(--line-2);border-radius:var(--r-m)}.sdl-q .ic{width:16px;height:16px;color:var(--muted);flex:none}.sdl-q input{flex:1;min-width:0;height:100%;border:0;background:none;color:var(--ink);font:inherit;font-size:13.5px;outline:0!important}.sdl-q:focus-within{border-color:var(--gold)}
+.sdl-ql{position:absolute;z-index:20;inset:calc(100% + 6px) 0 auto;background:var(--paper);border-radius:var(--r-m);box-shadow:var(--shadow-lg);overflow:hidden}.sdl-ql button{display:block;width:100%;padding:10px 14px;border:0;background:none;color:var(--ink);text-align:start;font-size:13.5px;cursor:pointer}.sdl-ql button:hover,.sdl-ql button:focus{background:var(--mist)}.sdl-ql p{margin:0;padding:10px 14px;font-size:13px}
+.sdl-b{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr)}
+.sdl-d{position:relative;padding:18px;display:grid;place-items:center;direction:ltr;background:radial-gradient(circle at center,var(--paper) 35%,var(--paper-2))}
+.sdl-d svg{width:100%;max-width:min(74vh,720px);aspect-ratio:1;overflow:visible;font-family:var(--font)}
+.sdl-bz{fill:var(--paper);stroke:var(--line-2);stroke-width:1.2}.sdl-tk path{stroke:var(--line-2);stroke-width:1.8}.sdl-tk .on{stroke:var(--gold)}
+.sdl-rot{transform:rotate(var(--rot));transition:transform 1.15s cubic-bezier(.35,.05,.15,1)}.sdl-up{transform:rotate(calc(-1*var(--rot)));transition:transform 1.15s cubic-bezier(.35,.05,.15,1)}
+.sdl-go{transition:opacity .4s}.sdl.goal .sdl-go:not(.cur){opacity:.22}
+.sdl-ga{fill:var(--c);cursor:pointer}.sdl-ga:hover{filter:brightness(1.12)}.sdl-gt{fill:#fff;font-size:14.5px;font-weight:700;text-anchor:middle;pointer-events:none}:root[data-theme="dark"] .sdl-gt{fill:#0F1C19}
+.sdl-w{fill:var(--c);fill-opacity:.09;stroke:transparent;stroke-width:1.4;cursor:pointer;transition:fill-opacity .25s}.sdl-w:hover,.sdl-w.cur{fill-opacity:.22}.sdl-w.cur{stroke:var(--c)}.sdl-w.gap{fill-opacity:.015;stroke:var(--faint);stroke-dasharray:4 5}.sdl-w.gap:hover,.sdl-w.gap.cur{fill-opacity:.1}
+.sdl-wl{fill:var(--ink-2);font-size:13.5px;font-weight:700;text-anchor:middle;pointer-events:none}.sdl-wl.gap{fill:var(--faint)}
+.sdl-c{fill:var(--c);stroke:var(--paper);stroke-width:1;cursor:pointer;transform-box:fill-box;transform-origin:center;transition:transform .25s,opacity .35s}.sdl-c:hover{transform:scale(1.3)}
+.sdl-c.off{opacity:.13;pointer-events:none}.sdl.one .sdl-c:not(.cur){opacity:.3}
+.sdl.pick .sdl-c:not(.on){opacity:.16}.sdl-c.on{transform:scale(1.75);fill:var(--gold);stroke-width:1.6}
+.sdl-rt path{fill:none;stroke:var(--gold);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:1;pointer-events:none;animation:frArc .7s ease-out both}
+.sdl-nd{transform:rotate(var(--nd));opacity:0;transition:opacity .4s}.sdl-nd path{fill:var(--gold)}.sdl.goal .sdl-nd{opacity:1}
+.sdl-hub{cursor:pointer}.sdl-hub circle{fill:#0F4433}.sdl-hub .in{fill:none;stroke:#D9C08A;stroke-opacity:.55}.sdl-hub text{text-anchor:middle;fill:#fff}.sdl-hub .n{font-size:42px;font-weight:700}.sdl-hub .t{font-size:14px;fill:#DCE7E0}
+.sdl-tip{position:absolute;z-index:15;transform:translate(-50%,-100%);direction:rtl;max-width:240px;width:max-content;padding:8px 12px;border-radius:8px;background:#0B2A22;color:#fff;font-size:13px;line-height:1.55;text-align:center;pointer-events:none;opacity:0;transition:opacity .15s}.sdl-tip.on{opacity:1}.sdl-tip b,.sdl-tip small{display:block}.sdl-tip small{color:#C7D6CD;font-size:12px}
+.sdl-p{display:flex;flex-direction:column;gap:14px;padding:22px 26px;border-inline-start:1px solid var(--line);min-width:0;height:0;min-height:100%}
+.sdl-p h4{margin:0;font-size:14px;color:var(--muted);font-weight:600}
+.sdl-ls{flex:0 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;scrollbar-width:thin;margin-inline:-8px}
+.sdl-r{position:relative;flex:none;display:flex;align-items:center;gap:14px;width:100%;padding:13px 8px 16px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:start;font-size:14px;line-height:1.6;cursor:pointer}.sdl-r:last-child{border-bottom:0}.sdl-r:hover{background:var(--paper-2)}
+.sdl-r em,.sdl-ph em{flex:none;font-style:normal;direction:ltr;min-width:46px;text-align:center;padding:3px 8px;border-radius:6px;background:var(--c);color:#fff;font-weight:700;font-size:13px}:root[data-theme="dark"] :is(.sdl-r,.sdl-ph) em{color:#0F1C19}
+.sdl-r span{flex:1;min-width:0}.sdl-r small{display:block;color:var(--muted);font-size:12.5px}.sdl-r b{font-size:22px;color:var(--c);line-height:1}.sdl-r.ini b{font-size:18px}.sdl-r.gap b{font-size:13px;color:var(--danger)}
+.sdl-r i{position:absolute;inset-inline:8px;bottom:6px;height:3px;background:var(--line)}.sdl-r i::after{content:"";display:block;width:var(--w,0);height:100%;background:var(--c)}
+.sdl-bk{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:var(--gold-2);font-size:13.5px;font-weight:600;cursor:pointer}.sdl-bk .ic{width:16px;height:16px}
+.sdl-ph h3{margin:10px 0 2px;font-size:18px;line-height:1.65}.sdl-ph p{margin:0;color:var(--muted);font-size:14px}.sdl-ph.pr{display:flex;gap:14px;align-items:center}.sdl-ph.pr h3{margin:0}
+.sdl-k{display:grid;grid-template-columns:1fr 1fr;margin:0;border-block:1px solid var(--line)}.sdl-k div{padding:10px 0}.sdl-k div+div{border-inline-start:1px solid var(--line);padding-inline-start:18px}.sdl-k dt{font-size:13px;color:var(--muted)}.sdl-k dd{margin:0;font-size:28px;font-weight:700;line-height:1.3}.sdl-k small{font-size:16px;color:var(--muted);font-weight:500}
+.sdl-pr{flex:none;display:flex;align-items:center;gap:12px;padding:9px 8px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}.sdl-pr:hover{background:var(--paper-2)}.sdl-pr .plate{flex:none}.sdl-pr b,.sdl-pr small{display:block}.sdl-pr b{font-size:14px;font-weight:600}.sdl-pr small{font-size:12.5px;color:var(--muted)}
+.sdl-nx{display:flex;gap:8px;margin-top:auto}.sdl-nx .btn{flex:1;justify-content:center}.sdl-p>a.btn{justify-content:center;margin-top:auto}
+.sdl-nt{display:flex;gap:8px;margin:0;font-size:13px;line-height:1.7;color:var(--ink-2)}.sdl-nt.sub{color:var(--muted);margin-top:auto}.sdl-nt .ic{flex:none;width:16px;height:16px;margin-top:3px;color:var(--gold)}.sdl-nt a{color:var(--gold-2);font-weight:600}
+.sdl-f{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap;padding:14px 28px;border-top:1px solid var(--line);background:var(--paper-2);border-radius:0 0 var(--r-l) var(--r-l)}.sdl-fg{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);min-width:0}.sdl-fg>span{white-space:nowrap}.sdl-fa{display:flex;gap:8px;margin-inline-start:auto}.sdl-f .btn span{display:inline}
+.sdl.in .sdl-go{transform-origin:0 0;animation:sdIn .9s cubic-bezier(.2,.8,.2,1) both}@keyframes sdIn{from{opacity:0;transform:rotate(-24deg) scale(.86)}}
+.sdl.in .sdl-c{animation:frPop .45s ease-out var(--d) both}
+.sdl:fullscreen{overflow:auto;border-radius:0;margin:0;display:flex;flex-direction:column}.sdl:fullscreen .sdl-b{flex:1}.sdl:fullscreen .sdl-d svg{max-width:78vh}
+.sdl.still *{animation:none!important;transition:none!important}
+@media (max-width:1100px){.sdl-b{grid-template-columns:1fr}.sdl-p{height:auto;min-height:0;border-inline-start:0;border-top:1px solid var(--line)}.sdl-ls{max-height:520px}}
+@media (max-width:640px){.sdl-h,.sdl-f{padding-inline:16px}.sdl-q{width:100%}.sdl-d{padding:8px 4px}.sdl-p{padding:18px 16px}.sdl-fg{width:100%;flex-wrap:wrap}.sdl-fg .seg{max-width:100%;overflow-x:auto}.sdl-fg .seg button{padding:0 10px}.sdl-fa{margin:0}.sdl-gt{font-size:19px}.sdl-wl{font-size:18px}.sdl-hub .t{font-size:18px}.sdl-look .seg{width:100%}.sdl-look .seg button{flex:1;justify-content:center}}
 </style>
 </head>
 <body>
@@ -33213,17 +33259,18 @@ function renderStrategy(el) {
     const crit = `<div class="sg-crit">${stratGoals().map((g) => `<section class="sg-g"><header><span class="sg-code">${esc(g.k)}</span><h3>${esc(g.t)}</h3>${canLists ? `<button type="button" class="icon-btn" data-sgedit="${g.k}" title="تعديل البنود">${icon('edit')}</button>` : ''}</header>
         <ol class="sg-cl">${stratItems(g.k).map((it) => `<li>${esc(it.t)}</li>`).join('')}</ol>
         ${g.inits.map((i) => `<div class="sg-ci"><div class="sg-ci-h"><em>${esc(i.c.split('.')[1])}</em><b>${esc(i.t)}</b>${canLists ? `<button type="button" class="icon-btn sm" data-sgedit="${i.c}" title="تعديل البنود">${icon('edit')}</button>` : ''}</div>${STRAT_CHANNEL_NOTE[i.c] ? `<p class="sg-chn">${icon('info')} تُحسب تلقائيًا أيضًا: ${esc(STRAT_CHANNEL_NOTE[i.c])}، إضافةً إلى الربط الأساسي بقائمة التحقق.</p>` : ''}<ol class="sg-cl">${stratItems(i.c).map((it) => `<li>${esc(it.t)}</li>`).join('')}</ol></div>`).join('')}</section>`).join('')}</div>`;
-    const fresh = !$('#stratForest');
+    const fresh = !$('#stratForest,#stratDial');
     el.innerHTML = `<div class="ph"><div><h1>الارتباط الاستراتيجي</h1><p>كيف تخدم الشراكات أهداف المؤسسة ومبادراتها. لكل هدف ومبادرة قائمة تحقق من أربعة عناصر؛ تُعدّ الشراكة تابعة إذا حققت 75% منها على الأقل.</p></div>
       <div class="ph-actions"><div class="seg sg-vw"><button type="button" data-sgv="map" class="${st.view === 'map' ? 'on' : ''}">${icon('flag')} الخريطة</button><button type="button" data-sgv="rv" class="${st.view === 'rv' ? 'on' : ''}">${icon('check')} مراجعة الربط${S.pending.length ? ` <em class="sg-badge">${S.pending.length}</em>` : ''}</button><button type="button" data-sgv="gaps" class="${st.view === 'gaps' ? 'on' : ''}">${icon('map')} الفجوات</button><button type="button" data-sgv="crit" class="${st.view === 'crit' ? 'on' : ''}">${icon('list')} معايير الربط</button></div><button class="btn" type="button" data-sgprint>${icon('print')} طباعة</button></div></div>
       ${st.view === 'map' ? '' : `<div class="sg-kpis">${kpi(pct + '%', 'من الشراكات تحقق 75% لهدف أو مبادرة', `${S.linked.length} من ${S.total}`, 'pri')}${kpi(`${S.goalsOn}/${S.goals.length}`, 'أهداف تخدمها شراكات', S.goals.length - S.goalsOn ? `${S.goals.length - S.goalsOn} بلا شراكات` : 'كل الأهداف مغطاة')}${kpi(`${S.initsOn}/${S.initsAll}`, 'مبادرات تخدمها شراكات', S.initsAll - S.initsOn ? `${S.initsAll - S.initsOn} فجوة` : '')}${kpi(S.pending.length, 'مقترح آلي بانتظار الاعتماد', S.pending.length ? 'من «مراجعة الربط»' : 'كل الارتباطات معتمدة', S.pending.length ? 'warn' : '')}</div>`}
       ${st.view === 'rv' ? review : st.view === 'crit' ? crit : st.view === 'gaps' ? stratGapsHTML(list) : mapView}`;
     hydrateFiles(el);
-    if (st.view === 'map') stratForestMount(el, S, fresh);
+    if (st.view === 'map') (stratLook() === 'forest' ? stratForestMount : stratDialMount)(el, S, fresh);
   };
   draw();
   el.onclick = async (e) => {
     const v = e.target.closest('[data-sgv]'); if (v) { e.preventDefault(); st.view = v.dataset.sgv; return draw(); }
+    const lk = e.target.closest('[data-sglook]'); if (lk) { try { localStorage.setItem('shk_strat_look', lk.dataset.sglook); } catch (x) { /* لا تخزين */ } $$('#stratForest,#stratDial', el).forEach((x) => x.remove()); return draw(); }
     if (e.target.closest('[data-sgprint]')) return stratPrint(stratSummary(base()));
     if (e.target.closest('[data-sgall]')) {
       const L_ = base().filter((p) => pStrat(p).src === 'auto'); if (!L_.length) return;
@@ -33298,7 +33345,7 @@ function stratMapHTML(S) {
   }).join('');
   const un = `<section class="sgv-un"><h3>${icon('flag')} شراكات لا تحقق 75% من أي هدف أو مبادرة <span>${S.unlinked.length}</span></h3>
     ${S.unlinked.length ? `<div class="sg-ps wrap">${S.unlinked.map((p) => `<span class="sg-unp">${stratChip(p)}${stratMiniHTML(p)}</span>`).join('')}</div>` : '<p class="muted small">كل الشراكات تحقق الحد الأدنى لهدف أو مبادرة.</p>'}</section>`;
-  return stratForestHTML(S) + `<h2 class="fr-more">تفصيل الأهداف والمبادرات</h2><div class="sgv-goals">${goals}</div>` + un;
+  return stratSwitchHTML() + (stratLook() === 'forest' ? stratForestHTML(S) : stratDialHTML(S)) + stratPendHTML(S) + `<h2 class="fr-more">تفصيل الأهداف والمبادرات</h2><div class="sgv-goals">${goals}</div>` + un;
 }
 
 /* ===== الطباعة: A4 أفقي — صفحة ملخص ثم صفحة لكل هدفين ===== */
@@ -33435,8 +33482,7 @@ function stratForestHTML(S) {
       </div>
     </div>
     <aside class="fr-pn" aria-live="polite"></aside>
-  </section>
-  ${S.pending.length && !App.share ? `<div class="fr-pend">${icon('alert')} ${S.pending.length} ارتباطًا مقترحًا آليًا بانتظار الاعتماد — <a href="#" data-sgv="rv">مراجعة الربط</a></div>` : ''}`;
+  </section>`;
 }
 
 function stratForestMount(el, S, fresh) {
@@ -33576,6 +33622,156 @@ function stratForestMount(el, S, fresh) {
   st.hov = null; world.classList.add('drag'); all(); void world.offsetWidth; world.classList.remove('drag');
   if (fresh && !fr.classList.contains('still')) { fr.classList.add('grow'); setTimeout(() => fr.classList.remove('grow'), 4200); }
   if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => { if (!fr.isConnected) return ro.disconnect(); cam(); }); ro.observe(stage); }
+}
+
+/* —— 29d4-strategy-dial.js —— */
+/* =====================================================================
+   بوصلة الاستراتيجية — العرض الرسمي للارتباط الاستراتيجي (الأساسي)
+   الحلقة الداخلية: الأهداف. القطاعات: المبادرات. كل نقطة: شراكة واحدة. الإطار المدرّج: نسبة التغطية.
+   الهدف المختار يدور إلى المؤشر ويُفتح موجزه بجانبه. كل الأرقام من stratSummary.
+   ===================================================================== */
+const stratLook = () => { try { return localStorage.getItem('shk_strat_look') === 'forest' ? 'forest' : 'dial'; } catch (e) { return 'dial'; } };
+const sdVars = (k) => `--cl:${sgCol(k)};--cd:${frCol(k)}`;
+const sdXY = (r, a) => { const t = (a - 90) * Math.PI / 180; return [(Math.cos(t) * r).toFixed(1), (Math.sin(t) * r).toFixed(1)]; };
+const sdArc = (r0, r1, a, b) => { const f = b - a > 180 ? 1 : 0; return `M${sdXY(r1, a)}A${r1} ${r1} 0 ${f} 1 ${sdXY(r1, b)}L${sdXY(r0, b)}A${r0} ${r0} 0 ${f} 0 ${sdXY(r0, a)}Z`; };
+const SD_R = { hub: 92, g0: 104, g1: 140, i0: 147, i1: 322, lab: 340, bez: 366 };
+
+function sdLayout(S) {
+  const G = S.goals.map((g, gi) => ({ g, gi, w: [...g.inits.map((i, x) => ({ id: `${gi}-${x}`, t: i.t, c: i.c, n: x + 1, ps: i.ps, gap: !i.ps.length })), ...(g.noInit.length ? [{ id: `${gi}-w`, t: 'تخدم الهدف كاملًا', c: '', n: '★', ps: g.noInit, whole: true }] : [])] }));
+  const wt = (w) => 1 + Math.sqrt(w.ps.length) * .38, all = G.flatMap((x) => x.w), gapA = 3, k = (360 - gapA * G.length) / Math.max(1, all.reduce((s, w) => s + wt(w), 0));
+  let a = gapA / 2;
+  G.forEach((x) => { x.a = a; x.w.forEach((w) => { w.gi = x.gi; w.a = a; a += wt(w) * k; w.b = a; }); if (!x.w.length) a += .1; x.b = a; x.mid = (x.a + x.b) / 2; a += gapA; });
+  /* خطوة واحدة لكل القطاعات حتى تبقى الكثافة قابلة للمقارنة */
+  const cells = (w, p) => { const out = [], n = w.ps.length; for (let r = SD_R.i0 + p * .8; r <= SD_R.i1 - p * .5 && out.length < n; r += p) { const span = (w.b - w.a) * Math.PI / 180 * r - 8, m = Math.min(Math.max(1, Math.floor(span / p)), n - out.length), st = p / r * 57.2958, mid = (w.a + w.b) / 2; for (let i = 0; i < m; i++) out.push([r, mid + (i - (m - 1) / 2) * st]); } return out; };
+  let p = 19; while (p > 6 && all.some((w) => cells(w, p).length < w.ps.length)) p -= .5;
+  all.forEach((w) => { w.ps = [...w.ps].sort((x, y) => (frYear(x) || 9999) - (frYear(y) || 9999)); w.cells = cells(w, p); });
+  return { G, all, dot: p * .39 };
+}
+
+const stratSwitchHTML = () => `<div class="sdl-look"><h2>${stratLook() === 'forest' ? 'العرض المرئي' : 'العرض الرسمي'}</h2><div class="seg" role="group" aria-label="أسلوب العرض">${[['dial', 'map', 'بوصلة الاستراتيجية'], ['forest', 'leaf', 'غابة الأثر']].map(([k, ic, t]) => `<button type="button" data-sglook="${k}" class="${stratLook() === k ? 'on' : ''}" aria-pressed="${stratLook() === k}">${icon(ic)} ${t}</button>`).join('')}</div></div>`;
+
+function stratDialHTML(S) {
+  const L = sdLayout(S), pct = S.total ? S.linked.length / S.total : 0;
+  const years = [...new Set(S.linked.map(frYear).filter((y) => y && y <= today().getFullYear()))].sort();
+  const secs = [...new Set(S.linked.map(pSector).filter(Boolean))].sort((a, b) => S.linked.filter((p) => pSector(p) === b).length - S.linked.filter((p) => pSector(p) === a).length);
+  const ticks = Array.from({ length: 100 }, (_, i) => { const big = i % 25 === 0; return `<path class="${i < Math.round(pct * 100) ? 'on' : ''}" d="M${sdXY(SD_R.bez, i * 3.6)}L${sdXY(SD_R.bez + (big ? 13 : 8), i * 3.6)}"/>`; }).join('');
+  const at = (r, a, x) => { const [cx, cy] = sdXY(r, a); return `<g transform="translate(${cx} ${cy})"><g class="sdl-up">${x}</g></g>`; };
+  const goals = L.G.map((x) => `<g class="sdl-go sdl-cv" data-g="${x.gi}" style="${sdVars(x.g.k)}">
+      <path class="sdl-ga" data-goal="${x.gi}" d="${sdArc(SD_R.g0, SD_R.g1, x.a, x.b)}"/>${at(122, x.mid, `<text class="sdl-gt" y="5">${esc(x.g.k)}</text>`)}
+      ${x.w.map((w) => `<path class="sdl-w ${w.gap ? 'gap' : ''}" data-w="${w.id}" d="${sdArc(SD_R.i0, SD_R.i1, w.a + .45, w.b - .45)}"/>${w.cells.map(([r, a], i) => { const [cx, cy] = sdXY(r, a), p = w.ps[i]; return `<circle class="sdl-c" data-p="${esc(p.id)}" data-w="${w.id}" cx="${cx}" cy="${cy}" r="${L.dot.toFixed(1)}" style="--d:${Math.round(r * 3 - 350)}ms"/>`; }).join('')}${at(SD_R.lab, (w.a + w.b) / 2, `<text class="sdl-wl ${w.gap ? 'gap' : ''}" y="4.5" data-wn="${w.id}">${w.gap ? '—' : w.ps.length}</text>`)}`).join('')}</g>`).join('');
+  return `<section class="sdl ${matchMedia('(prefers-reduced-motion:reduce)').matches ? 'still' : ''}" id="stratDial" aria-label="بوصلة الاستراتيجية: عرض تفاعلي للارتباط الاستراتيجي">
+    <header class="sdl-h"><div><h2 data-sdh></h2><p data-sds></p></div>
+      <div class="sdl-q">${icon('search')}<input type="search" placeholder="موقع جهة في الاستراتيجية" aria-label="ابحث عن جهة" autocomplete="off"><div class="sdl-ql"></div></div></header>
+    <div class="sdl-b"><div class="sdl-d"><svg viewBox="-392 -392 784 784" role="group" aria-label="${esc(S.goals.map((g) => `${g.k}: ${g.ps.length}`).join('، '))}">
+        <circle class="sdl-bz" r="${SD_R.bez + 19}"/><g class="sdl-tk">${ticks}</g>
+        <g class="sdl-rot">${goals}<g class="sdl-rt"></g></g>
+        <g class="sdl-nd"><path d="M0 ${-(SD_R.i1 + 36)}l-9 -17h18z"/></g>
+        <g class="sdl-hub" data-sdall><circle r="${SD_R.hub}"/><circle class="in" r="${SD_R.hub - 7}"/><text class="n" y="6" data-hn></text><text class="t" y="34" data-ht></text></g></svg><div class="sdl-tip" role="status"></div></div>
+      <aside class="sdl-p" aria-live="polite"></aside></div>
+    <footer class="sdl-f">${years.length > 1 ? `<div class="sdl-fg"><span>موقّعة حتى</span><div class="seg">${years.map((y) => `<button type="button" data-sdy="${y}">${y}</button>`).join('')}<button type="button" data-sdy="0">الكل</button></div></div>` : ''}
+      ${secs.length > 1 ? `<div class="sdl-fg"><span>القطاع</span><div class="seg"><button type="button" data-sdsec="">الكل</button>${secs.map((s) => `<button type="button" data-sdsec="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>` : ''}
+      <div class="sdl-fa"><button type="button" class="btn sm" data-sdtour>${icon('play')} <span>عرض الأهداف تباعًا</span></button><button type="button" class="btn sm" data-sdfull>${icon('expand')} ملء الشاشة</button></div></footer>
+  </section>`;
+}
+const stratPendHTML = (S) => (S.pending.length && !App.share ? `<div class="fr-pend">${icon('alert')} ${S.pending.length} ارتباطًا مقترحًا آليًا بانتظار الاعتماد — <a href="#" data-sgv="rv">مراجعة الربط</a></div>` : '');
+
+function stratDialMount(el, S, fresh) {
+  const sd = $('#stratDial', el); if (!sd) return;
+  const L = sdLayout(S), box = $('.sdl-d', sd), pn = $('.sdl-p', sd), tip = $('.sdl-tip', sd), rt = $('.sdl-rt', sd), W = new Map(L.all.map((w) => [w.id, w])), byId = new Map(S.linked.map((p) => [p.id, p])), dots = $$('.sdl-c', sd);
+  const st = App.strat.sd = App.strat.sd || { goal: null, w: null, pick: null, year: 0, sec: '', rot: 0 };
+  if (st.goal !== null && !L.G[st.goal]) st.goal = null; if (st.w && !W.has(st.w)) st.w = null; if (st.pick && !byId.has(st.pick)) st.pick = null;
+  let hov = null, tour = 0;
+  const vis = (p) => (!st.year || (frYear(p) && frYear(p) <= st.year)) && (!st.sec || pSector(p) === st.sec), cnt = (ps) => ps.filter(vis).length;
+  const share = (n, d) => `${d ? Math.round(n / d * 100) : 0}%`;
+  const back = (a, t) => `<button type="button" class="sdl-bk" ${a}>${icon('arrowR')} ${t}</button>`;
+  const gapNote = () => { const n = S.initsAll - S.initsOn; return n ? `<p class="sdl-nt">${icon('info')}<span>${plural(n, 'مبادرة واحدة', 'مبادرتان', 'مبادرات', 'مبادرة')} بلا شراكات، وتظهر في القرص بإطار متقطع.${App.share ? '' : ' <a href="#" data-sgv="gaps">استعراض الفجوات</a>'}</span></p>` : ''; };
+  const panel = () => {
+    let h;
+    if (st.pick) {
+      const p = byId.get(st.pick), on = L.all.filter((w) => w.ps.some((x) => x.id === p.id));
+      h = `${back('data-sdunpick', st.goal !== null ? 'العودة إلى الهدف' : 'نظرة عامة')}<div class="sdl-ph pr">${plateHTML(partnerById(p.partnerId), 56)}<div><h3>${esc(partnerName(p))}</h3><p>${esc(pSector(p))}</p></div></div><h4>موقعها في الاستراتيجية</h4>
+        <div class="sdl-ls">${on.map((w) => `<button type="button" class="sdl-r ini sdl-cv" data-sdw="${w.id}" style="${sdVars(L.G[w.gi].g.k)}"><em>${esc(L.G[w.gi].g.k)}</em><span>${esc(w.whole ? L.G[w.gi].g.t : w.t)}</span></button>`).join('')}</div><a class="btn primary" href="#/partnerships/${esc(p.id)}">فتح صفحة الشراكة</a>`;
+    } else if (st.w) {
+      const w = W.get(st.w), g = L.G[w.gi].g, ps = w.ps.filter(vis);
+      h = `${back('data-sdgoal', 'مبادرات الهدف')}<div class="sdl-ph sdl-cv" style="${sdVars(g.k)}"><em>${esc(w.c || g.k)}</em><h3>${esc(w.t)}</h3><p>${w.gap ? 'لا توجد شراكة تخدم هذه المبادرة حاليًا' : frCount(ps.length)}</p></div>
+        <div class="sdl-ls">${ps.map((p) => `<a class="sdl-pr" href="#/partnerships/${esc(p.id)}">${plateHTML(partnerById(p.partnerId), 36)}<span><b>${esc(partnerName(p))}</b><small>${esc(pSector(p))}</small></span></a>`).join('') || (w.gap ? '' : '<p class="muted small">لا شراكات ضمن هذا الاختيار.</p>')}</div>${w.gap && !App.share ? '<a class="btn" href="#" data-sgv="gaps">استعراض الفجوات</a>' : ''}`;
+    } else if (st.goal !== null) {
+      const x = L.G[st.goal], real = x.w.filter((w) => !w.whole), n = cnt(x.g.ps), mx = Math.max(1, ...x.w.map((w) => cnt(w.ps)));
+      h = `${back('data-sdall', 'نظرة عامة')}<div class="sdl-ph sdl-cv" style="${sdVars(x.g.k)}"><em>${esc(x.g.k)}</em><h3>${esc(x.g.t)}</h3></div>
+        <dl class="sdl-k"><div><dt>الشراكات</dt><dd>${n}</dd></div><div><dt>المبادرات المغطاة</dt><dd>${real.filter((w) => cnt(w.ps)).length}<small> / ${real.length}</small></dd></div></dl>
+        <div class="sdl-ls">${x.w.map((w) => `<button type="button" class="sdl-r ini sdl-cv ${w.gap ? 'gap' : ''}" data-sdw="${w.id}" style="${sdVars(x.g.k)};--w:${(cnt(w.ps) / mx * 100).toFixed(0)}%"><span>${esc(w.t)}</span><b>${w.gap ? 'فجوة' : cnt(w.ps)}</b><i></i></button>`).join('')}</div>
+        <div class="sdl-nx"><button type="button" class="btn sm" data-sdstep="-1">الهدف السابق</button><button type="button" class="btn sm" data-sdstep="1">الهدف التالي</button></div>`;
+    } else {
+      const V = S.linked.filter(vis), mx = Math.max(1, ...S.goals.map((g) => cnt(g.ps)));
+      h = `<h4>الأهداف الاستراتيجية</h4><div class="sdl-ls">${L.G.map((x) => { const real = x.w.filter((w) => !w.whole), n = cnt(x.g.ps); return `<button type="button" class="sdl-r sdl-cv" data-goal="${x.gi}" style="${sdVars(x.g.k)};--w:${(n / mx * 100).toFixed(0)}%"><em>${esc(x.g.k)}</em><span>${esc(x.g.t)}<small>${real.filter((w) => cnt(w.ps)).length} من ${real.length} مبادرات</small></span><b data-gn="${x.gi}">${n}</b><i></i></button>`; }).join('')}</div>
+        ${V.length ? '<p class="sdl-nt sub"><span>قد تخدم الشراكة الواحدة أكثر من هدف، لذلك لا يساوي مجموع الأهداف عدد الشراكات.</span></p>' : ''}${gapNote()}`;
+    }
+    pn.innerHTML = h; hydrateFiles(pn);
+  };
+  const route_ = () => {
+    const id = st.pick || hov; rt.innerHTML = ''; if (!id) return;
+    const pts = dots.filter((d) => d.dataset.p === id).map((d) => [d.getAttribute('cx'), d.getAttribute('cy')]);
+    rt.innerHTML = pts.slice(1).map((b, i) => `<path pathLength="1" d="M${pts[i]}Q${(+pts[i][0] + +b[0]) * .12} ${(+pts[i][1] + +b[1]) * .12} ${b}"/>`).join('');
+  };
+  const turn = () => {
+    const low = getComputedStyle($('.sdl-b', sd)).gridTemplateColumns.split(' ').length < 2, tgt = low ? 180 : 270;
+    if (st.goal !== null) { let d = (tgt - L.G[st.goal].mid - st.rot) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; st.rot += d; } else st.rot = Math.round(st.rot / 360) * 360;
+    sd.style.setProperty('--rot', st.rot.toFixed(2) + 'deg'); sd.style.setProperty('--nd', tgt + 'deg');
+  };
+  const paint = () => {
+    const id = st.pick || hov;
+    sd.classList.toggle('goal', st.goal !== null && !st.pick); sd.classList.toggle('pick', !!id); sd.classList.toggle('one', !!st.w && !st.pick);
+    $$('.sdl-go', sd).forEach((g) => g.classList.toggle('cur', +g.dataset.g === st.goal));
+    dots.forEach((d) => { const p = byId.get(d.dataset.p); d.classList.toggle('off', !vis(p)); d.classList.toggle('on', d.dataset.p === id); });
+    $$('[data-w]', sd).forEach((x) => x.classList.toggle('cur', x.dataset.w === st.w));
+    $$('[data-wn]', sd).forEach((t) => { const w = W.get(t.dataset.wn); if (!w.gap) t.textContent = cnt(w.ps); });
+    const V = S.linked.filter(vis).length, f = st.year || st.sec, gi = S.goals.filter((g) => cnt(g.ps)).length, ii = S.goals.flatMap((g) => g.inits).filter((i) => cnt(i.ps)).length;
+    $('[data-hn]', sd).textContent = f ? V : share(S.linked.length, S.total); $('[data-ht]', sd).textContent = f ? 'ضمن الاختيار' : 'تغطية المحفظة';
+    $('[data-sdh]', sd).innerHTML = f ? `${frBig(V)}${st.year ? ` موقّعة حتى ${st.year}` : ''}${st.sec ? ` · القطاع: ${esc(st.sec)}` : ''}` : `<b>${S.linked.length}</b> من ${S.total} شراكة تخدم أهداف المؤسسة`;
+    $('[data-sds]', sd).textContent = `${gi} من ${S.goals.length} أهداف · ${ii} من ${S.initsAll} مبادرة`;
+    $$('[data-sdy]', sd).forEach((b) => { const on = +b.dataset.sdy === st.year; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    $$('[data-sdsec]', sd).forEach((b) => { const on = b.dataset.sdsec === st.sec; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    route_();
+  };
+  const all = () => { panel(); paint(); turn(); };
+  const go = (g, w = null) => { st.goal = g; st.w = w; st.pick = hov = null; tip.classList.remove('on'); all(); };
+  const stop = () => { clearInterval(tour); tour = 0; $('[data-sdtour] span', sd).textContent = 'عرض الأهداف تباعًا'; };
+  const tipOn = (t, h) => { tip.innerHTML = h; const a = t.getBoundingClientRect(), b = box.getBoundingClientRect(); tip.style.left = Math.max(120, Math.min(b.width - 120, a.left + a.width / 2 - b.left)) + 'px'; tip.style.top = Math.max(56, a.top - b.top - 8) + 'px'; tip.classList.add('on'); };
+  sd.addEventListener('click', (e) => {
+    const q = (s) => e.target.closest(s); let b;
+    if (q('[data-sdtour]')) { if (tour) return stop(); let k = 0; go(0); $('[data-sdtour] span', sd).textContent = 'إيقاف العرض'; tour = setInterval(() => { if (!sd.isConnected) return clearInterval(tour); if (++k >= L.G.length) { stop(); return go(null); } go(k); }, 5500); return; }
+    if (tour) stop();
+    if (q('[data-sdfull]')) { if (document.fullscreenElement) document.exitFullscreen(); else if (sd.requestFullscreen) sd.requestFullscreen().catch(() => {}); return; }
+    if ((b = q('[data-sdy]'))) { st.year = +b.dataset.sdy; return all(); }
+    if ((b = q('[data-sdsec]'))) { st.sec = b.dataset.sdsec; return all(); }
+    if (q('[data-sdall]')) return go(null);
+    if (q('[data-sdgoal]')) return go(st.goal);
+    if (q('[data-sdunpick]')) { st.pick = hov = null; return all(); }
+    if ((b = q('[data-sdstep]'))) return go((st.goal + +b.dataset.sdstep + L.G.length) % L.G.length);
+    if ((b = q('[data-sdp]'))) { st.year = 0; st.sec = ''; st.pick = b.dataset.sdp; $('.sdl-q input', sd).value = ''; $('.sdl-ql', sd).innerHTML = ''; return all(); }
+    if ((b = q('.sdl-c'))) { st.pick = b.dataset.p; tip.classList.remove('on'); return all(); }
+    if ((b = q('[data-sdw]'))) return go(W.get(b.dataset.sdw).gi, b.dataset.sdw);
+    if ((b = q('.sdl-w'))) return go(W.get(b.dataset.w).gi, b.dataset.w);
+    if ((b = q('[data-goal]'))) return go(+b.dataset.goal);
+  });
+  sd.addEventListener('pointerover', (e) => {
+    if (e.pointerType === 'touch') return;
+    const c = e.target.closest('.sdl-c'), w = e.target.closest('.sdl-w'), g = e.target.closest('.sdl-ga'); let id = null;
+    if (c) { const p = byId.get(c.dataset.p); if (!st.pick) id = p.id; tipOn(c, `<b>${esc(partnerName(p))}</b><small>${esc(W.get(c.dataset.w).t)}</small>`); }
+    else if (w) { const x = W.get(w.dataset.w); tipOn(w, `<b>${esc(x.t)}</b><small>${x.gap ? 'فجوة: لا توجد شراكة' : frCount(cnt(x.ps))}</small>`); }
+    else if (g) { const x = L.G[g.dataset.goal]; tipOn(g, `<b>${esc(x.g.t)}</b><small>${frCount(cnt(x.g.ps))}</small>`); }
+    else tip.classList.remove('on');
+    if (id !== hov) { hov = id; paint(); }
+  });
+  sd.addEventListener('pointerleave', () => { tip.classList.remove('on'); if (hov) { hov = null; paint(); } });
+  $('.sdl-q input', sd).addEventListener('input', (e) => { const n = normAr(e.target.value.trim()), hit = n ? S.linked.filter((p) => normAr(partnerName(p)).includes(n)).slice(0, 6) : []; $('.sdl-ql', sd).innerHTML = hit.map((p) => `<button type="button" data-sdp="${esc(p.id)}">${esc(partnerName(p))}</button>`).join('') || (n ? '<p>لا توجد جهة بهذا الاسم.</p>' : ''); });
+  sd.addEventListener('keydown', (e) => {
+    if (e.target.matches('input')) { if (e.key === 'Enter') { const b = $('[data-sdp]', sd); if (b) b.click(); } return; }
+    if (e.key === 'Escape' && !document.fullscreenElement && (st.goal !== null || st.pick)) { if (tour) stop(); go(null); const b = $('.sdl-p [data-goal]', sd); if (b) b.focus({ preventScroll: true }); }
+  });
+  all();
+  if (fresh && !sd.classList.contains('still')) { sd.classList.add('in'); setTimeout(() => sd.classList.remove('in'), 1900); }
+  if (typeof ResizeObserver === 'function') { let lw = 0; const ro = new ResizeObserver(() => { if (!sd.isConnected) return ro.disconnect(); if (sd.clientWidth !== lw) { lw = sd.clientWidth; turn(); } }); ro.observe(sd); }
 }
 
 /* —— 29e-formlib.js —— */
